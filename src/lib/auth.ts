@@ -7,6 +7,7 @@ import { authHref, doorForRole, doorForRoles, LAST_ROLE_COOKIE } from "./authRol
 import { prisma } from "./db";
 import { HttpError } from "./http";
 import { touchDue } from "./presence";
+import { unusedLinks } from "./authTokens";
 import { sessionIsCurrent, signToken, verifyToken, type AppRole, type SessionPayload } from "./token";
 
 export const SESSION_COOKIE = "session";
@@ -91,16 +92,19 @@ export async function whileSignedIn<T>(write: (tx: Prisma.TransactionClient, use
 /**
  * Ends every session of the user except the one making this request: raises `tokenVersion` (so every cookie issued so
  * far stops matching) and writes a fresh cookie with the new number into THIS browser, which stays signed in. `also` is
- * written in the same step. Refused when this session has itself been ended meanwhile. Route handlers only (it sets a cookie).
+ * written in the same step, and a Telegram connect link one of those sessions asked for stops working. Refused when this
+ * session has itself been ended meanwhile. Route handlers only (it sets a cookie).
  */
 export async function endOtherSessions(also: Prisma.UserUpdateInput = {}): Promise<void> {
-  const user = await whileSignedIn((tx, userId) =>
-    tx.user.update({
+  const user = await whileSignedIn(async (tx, userId) => {
+    const updated = await tx.user.update({
       where: { id: userId },
       data: { ...also, tokenVersion: { increment: 1 } },
       select: { id: true, role: true, name: true, tokenVersion: true },
-    }),
-  );
+    });
+    await tx.authToken.deleteMany({ where: unusedLinks(userId, "telegram") });
+    return updated;
+  });
   await startSession(user);
 }
 

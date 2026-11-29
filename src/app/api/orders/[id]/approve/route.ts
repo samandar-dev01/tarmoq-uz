@@ -6,6 +6,7 @@ import { getParticipantOrder } from "@/lib/orders";
 import { releaseEscrow } from "@/lib/payments/escrow";
 import { logAudit } from "@/lib/audit";
 import { postOrderMessage } from "@/lib/messaging";
+import { alertCreator } from "@/lib/creatorAlerts";
 import { invalidatePublicListing } from "@/lib/publicCache";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -27,6 +28,7 @@ export const POST = handle(async (_req, ctx: Ctx) => {
     await postOrderMessage(order.id, user.id, "Ishni qabul qildim. Rahmat!", tx, "completed");
     return r;
   });
+  void alertCreator(order.id, user.id, "completed");
   // The level shown on public cards counts completed orders.
   invalidatePublicListing();
   await logAudit({ actorId: user.id, action: "ORDER_APPROVED", entity: "Order", entityId: order.id, meta: released });

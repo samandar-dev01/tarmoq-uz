@@ -200,11 +200,43 @@ See `.env.example`. The important ones:
 | `MAX_UPLOAD_MB` | Largest accepted delivery video (default 100) |
 | `S3_*` | Bucket and credentials when `STORAGE_DRIVER=s3` |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional. When both are set, a Telegram message (creator name and city, plus a link to `/admin/providers`) is sent to the admin each time a creator submits a profile for review. Create the bot with @BotFather, message it once, and use your chat id. Both empty = off. A Telegram failure never affects the creator's submit. The link uses `APP_URL`, or Render's `RENDER_EXTERNAL_URL` if that is unset. |
+| `TELEGRAM_WEBHOOK_SECRET` | Optional. With `TELEGRAM_BOT_TOKEN`, switches on order alerts for creators (see "Telegram alerts for creators" below). |
 | `APP_URL` | The site's public address, no trailing slash (live: `https://tarmoq-uz.onrender.com`). Canonical links, the sitemap, `robots.txt`, Open Graph and `llms.txt` are built from it; falls back to Render's `RENDER_EXTERNAL_URL`, then `http://localhost:3000`. See section 14. |
 | `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION` | Optional. The verification codes from Google Search Console and Yandex Webmaster; when set, the matching `<meta>` tag is added to every page. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Switch on "Continue with Google" (see "Sign in with Google" below). Both must be set, or no Google button is shown. |
 | `S3_AVATARS_BUCKET` | Profile photos have their own private bucket (JPG, PNG, WebP, 2 MB). Create it before photos are used on the live site. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Optional. Email through resend.com: password reset ("Parolni unutdingizmi?") and address confirmation appear only when both are set. `MAIL_DRIVER=log` writes mail to the server log in development only. |
+
+### Telegram alerts for creators
+
+A creator presses "Telegramni ulash" in their cabinet, opens the one-time link, presses **Start** in Telegram, and from then on the site's bot tells them about their orders. The same bot as the admin's alerts is used.
+
+- **What is sent.** New order, payment confirmed (start work), revision requested, dispute opened, work accepted by the client, order cancelled (also when the admin closes a dispute with a refund). Not for what the creator did themselves. The message is in Uzbek: what happened, the package title and a link to the order. No names, phones, emails or prices.
+- **Not sent.** Chat messages, offers and terms, extension or cancellation requests (also an agreed cancellation: the "cancelled" message comes when the admin refunds it), and a dispute the admin closes in the creator's favour. These still appear on the site.
+- **How it behaves.** A message goes out after the order change is saved and is never waited for. A message Telegram does not take is not sent again; the notification on the site is still there. A creator disconnects with the button in the cabinet, by writing `/stop` to the bot, or by blocking it. A password reset also disconnects, as does Google taking back an account whose email was never confirmed.
+- **Connect links** work once, for 15 minutes; only a hash is stored. The webhook accepts only calls carrying `TELEGRAM_WEBHOOK_SECRET`.
+- Code: `src/lib/creatorAlerts.ts`, `src/app/api/telegram/webhook/route.ts`, `src/app/api/account/telegram/route.ts`.
+
+**One-time setup (after the code is live):**
+
+1. Make a secret: `openssl rand -hex 32`. Letters, digits, `_` and `-` only.
+2. In the Render service's Environment add `TELEGRAM_WEBHOOK_SECRET` with that value (`TELEGRAM_BOT_TOKEN` is already there if admin alerts work). Save and let it deploy.
+3. Tell Telegram where to call. In a terminal on your own computer (zsh, the macOS default); each `read` asks for a value without showing or storing it:
+
+   ```bash
+   read -rs "BOT?Bot token: "; echo
+   read -rs "HOOK?Webhook secret: "; echo
+   curl -sS "https://api.telegram.org/bot$BOT/setWebhook" \
+     --data-urlencode "url=https://tarmoq-uz.onrender.com/api/telegram/webhook" \
+     --data-urlencode "secret_token=$HOOK" \
+     --data-urlencode 'allowed_updates=["message"]'; echo
+   curl -sS "https://api.telegram.org/bot$BOT/getWebhookInfo"; echo
+   unset BOT HOOK
+   ```
+
+   The first answer says `Webhook was set`; the second shows the address and, if Telegram could not deliver, `last_error_message`.
+
+While a webhook is set, Telegram refuses the bot's `getUpdates` page (to find a chat id, use @userinfobot). Sending, and so the admin's alerts, is not affected. `.../deleteWebhook` undoes step 3. The free Render service sleeps when idle, so the first "Start" after a quiet spell may be answered about a minute late.
 
 ### Online payment through Whop
 

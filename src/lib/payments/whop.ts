@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../errors";
 import { logAudit } from "../audit";
+import { alertCreator } from "../creatorAlerts";
 import { postOrderMessage } from "../messaging";
 import { notifyPaymentNeedsRefund } from "../notify";
 import { siteUrl } from "../site";
@@ -153,8 +154,9 @@ export async function applyWhopPayment(whop: WhopPayment): Promise<ApplyResult> 
       meta: { orderId: row.orderId, amount: outcome.amount, provider: "whop", whopPaymentId: whopId },
     });
   }
-  // Not awaited: Telegram being slow must not make Whop think the webhook failed. The helper never throws.
+  // Not awaited: Telegram being slow must not make Whop think the webhook failed. Neither helper ever throws.
   if (outcome.result === "refund_needed") void notifyPaymentNeedsRefund({ reference: orderReference(row.orderId) });
+  if (outcome.result === "held") void alertCreator(row.orderId, outcome.clientId, "payment");
   return outcome.result;
 }
 

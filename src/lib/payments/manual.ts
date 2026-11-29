@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../errors";
 import { logAudit } from "../audit";
+import { alertCreator } from "../creatorAlerts";
 import { postOrderMessage } from "../messaging";
 import { markPaymentHeld } from "./escrow";
 import { lockOrder } from "../orderLock";
@@ -60,6 +61,7 @@ export async function confirmManualPayment(paymentId: string, adminId: string) {
     await markPaymentHeld(tx, { orderId: payment.orderId, paymentId, from: "AWAITING_CONFIRMATION" });
     await postOrderMessage(payment.orderId, adminId, "Administrator toʻlovni tasdiqladi. Ijodkor ishni boshlashi mumkin.", tx, "payment");
   });
+  void alertCreator(payment.orderId, adminId, "payment");
   await logAudit({ actorId: adminId, action: "PAYMENT_CONFIRMED", entity: "Payment", entityId: paymentId, meta: { orderId: payment.orderId, amount: payment.amount, provider: "manual" } });
 }
 

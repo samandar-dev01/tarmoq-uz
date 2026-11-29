@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/auth";
 import { HttpError, clientIp, handle, ok, readJson } from "@/lib/http";
 import { logAudit } from "@/lib/audit";
 import { notifyOrder, notifyUser } from "@/lib/notifications";
+import { alertCreator } from "@/lib/creatorAlerts";
 import { createAcceptedAgreement } from "@/lib/placeOrder";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -56,6 +57,7 @@ export const POST = handle(async (req, ctx: Ctx) => {
     await notifyOrder(order.id, user.id, "order_new", tx);
     return order.id;
   });
+  if (orderId) void alertCreator(orderId, user.id, "order_new");
   await logAudit({ actorId: user.id, action: "OFFER_ANSWERED", entity: "Offer", entityId: offer.id, meta: { action: input.action, orderId } });
   return ok({ orderId });
 });

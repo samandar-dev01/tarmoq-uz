@@ -34,6 +34,10 @@ services:
         sync: false
       - key: TELEGRAM_CHAT_ID
         sync: false
+      # Optional: order alerts for creators through the same bot (README "Telegram alerts for creators"). Empty = off.
+      # `openssl rand -hex 32`; the same value is given to Telegram when the webhook is set up.
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
       - key: STORAGE_DRIVER
         value: s3
       - key: S3_ENDPOINT

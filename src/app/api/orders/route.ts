@@ -7,6 +7,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
 import { parseAnswers } from "@/lib/serviceDetails";
 import { notifyOrder } from "@/lib/notifications";
+import { alertCreator } from "@/lib/creatorAlerts";
 
 const schema = z.object({
   serviceId: z.string().min(1),
@@ -88,6 +89,7 @@ export const POST = handle(async (req) => {
     return created;
   });
 
+  void alertCreator(order.id, user.id, "order_new");
   await logAudit({ actorId: user.id, action: "ORDER_CREATED", entity: "Order", entityId: order.id, meta: { serviceId: service.id, bought: !!input.accept } });
   return ok({ order: { id: order.id, status: order.status } }, 201);
 });

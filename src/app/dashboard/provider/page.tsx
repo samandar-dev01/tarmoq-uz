@@ -11,6 +11,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { StatTile } from "@/components/ui/StatTile";
 import { OrderList } from "@/components/orders/OrderList";
 import { PayoutDetailsForm } from "@/components/dashboard/PayoutDetailsForm";
+import { TelegramAlerts } from "@/components/dashboard/TelegramAlerts";
+import { alertConfig } from "@/lib/creatorAlerts";
 import { completionRate, monthlyTotals } from "@/lib/creatorStats";
 
 export async function generateMetadata() {
@@ -23,7 +25,9 @@ export default async function ProviderDashboard() {
   const t = await getT();
   const locale = await getLocale();
   const now = new Date();
-  const [profile, orders, earned, held, owed, income] = await Promise.all([
+  // No card at all until the site's Telegram bot is set up.
+  const alerts = alertConfig() !== null;
+  const [profile, orders, earned, held, owed, income, telegram] = await Promise.all([
     prisma.providerProfile.findUnique({
       where: { userId: user.id },
       select: { slug: true, status: true, ratingAvg: true, ratingCount: true, payoutHolder: true, payoutCardLast4: true, viewCount: true },
@@ -45,6 +49,7 @@ export default async function ProviderDashboard() {
       where: { type: "PROVIDER_PAYOUT", createdAt: { gte: new Date(now.getTime() - 200 * 24 * 60 * 60 * 1000) }, payment: { order: { providerId: user.id } } },
       select: { amount: true, createdAt: true },
     }),
+    alerts ? prisma.user.findUnique({ where: { id: user.id }, select: { telegramChatId: true } }) : null,
   ]);
   const months = monthlyTotals(income, now);
   const best = Math.max(1, ...months.map((m) => m.total));
@@ -78,6 +83,8 @@ export default async function ProviderDashboard() {
           </Alert>
         )}
       </div>
+
+      {alerts && <TelegramAlerts connected={!!telegram?.telegramChatId} />}
 
       <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile label={t("Yangi soʻrovlar")} value={requests} tone="saffron" />

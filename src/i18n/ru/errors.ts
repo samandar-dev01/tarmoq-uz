@@ -186,4 +186,6 @@ export const errors: Record<string, string> = {
   "Toʻlov tekshirilmoqda. Qayta toʻlamang.": "Оплата проверяется. Не платите повторно.",
   "Toʻlovingiz administrator tekshiruvida. Qayta toʻlamang.": "Ваш платёж проверяет администратор. Не платите повторно.",
   "Imzo notoʻgʻri.": "Неверная подпись.",
+  // Telegram alerts (src/app/api/account/telegram)
+  "Telegram bilan bogʻlanib boʻlmadi. Birozdan keyin qayta urinib koʻring.": "Не удалось связаться с Telegram. Повторите чуть позже.",
 };

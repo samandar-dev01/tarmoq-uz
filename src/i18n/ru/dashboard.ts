@@ -32,6 +32,17 @@ export const dashboard: Record<string, string> = {
   "Hozir oʻtkazilishi kutilayotgan:": "Ожидает перевода сейчас:",
   "Buyurtmalar": "Заказы",
   "Mijoz paketlaringizdan birini buyurtma qilganda, u shu yerda koʻrinadi.": "Когда заказчик закажет один из ваших пакетов, заказ появится здесь.",
+  // ---- Telegram alerts
+  "Telegram xabarlari": "Уведомления в Telegram",
+  "Yangi buyurtma, toʻlov, tuzatish soʻrovi va boshqa muhim voqealar haqida Telegramga xabar oling.":
+    "Получайте в Telegram сообщения о новом заказе, оплате, просьбе о правках и других важных событиях.",
+  "Telegramni ulash": "Подключить Telegram",
+  "Telegramni ochib, «Start» tugmasini bosing, keyin shu sahifaga qayting. Havola 15 daqiqa amal qiladi va bir marta ishlaydi.":
+    "Откройте Telegram, нажмите «Start» и вернитесь на эту страницу. Ссылка действует 15 минут и срабатывает один раз.",
+  "Telegramni ochish": "Открыть Telegram",
+  "Ulanganini tekshirish": "Проверить подключение",
+  "Telegram ulangan. Muhim voqealar haqida xabar keladi.": "Telegram подключён. О важных событиях придёт сообщение.",
+  "Telegramni uzish": "Отключить Telegram",
   // ---- The card the creator is paid to
   "Saqlangan karta:": "Сохранённая карта:",
   "Karta saqlandi.": "Карта сохранена.",

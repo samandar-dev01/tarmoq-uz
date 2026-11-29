@@ -4,10 +4,11 @@ import { prisma } from "./db";
 import { sendMail } from "./mail";
 import { siteUrl } from "./site";
 
-// One-time links sent by email. Only a hash of each token is stored, so the database alone can not use one.
+// One-time links: sent by email, or ("telegram") opened in Telegram to connect order alerts. Only a hash of each token
+// is stored, so the database alone can not use one.
 
-export type TokenKind = "reset" | "verify";
-const HOURS: Record<TokenKind, number> = { reset: 1, verify: 48 };
+export type TokenKind = "reset" | "verify" | "telegram";
+const HOURS: Record<TokenKind, number> = { reset: 1, verify: 48, telegram: 0.25 };
 export const hashToken = (raw: string): string => createHash("sha256").update(raw).digest("hex");
 
 /**
@@ -15,17 +16,22 @@ export const hashToken = (raw: string): string => createHash("sha256").update(ra
  * changed while the link was being asked for): a link must never reach an address the account has left.
  */
 export async function createToken(userId: string, kind: TokenKind, email: string): Promise<string | null> {
-  const raw = randomBytes(32).toString("base64url");
   return prisma.$transaction(async (tx) => {
     // Keeps the address from changing until the link is saved. A change made before this finds no row here; one made
     // after it deletes this link.
     const same = await tx.$queryRaw<unknown[]>`SELECT 1 FROM "User" WHERE "id" = ${userId} AND "email" = ${email} FOR KEY SHARE`;
     if (same.length !== 1) return null;
-    // A new link replaces the older ones of its kind.
-    await tx.authToken.deleteMany({ where: { userId, kind, usedAt: null } });
-    await tx.authToken.create({ data: { userId, kind, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + HOURS[kind] * 3_600_000) } });
-    return raw;
+    return saveToken(tx, userId, kind);
   });
+}
+
+/** Saves a new link and returns its secret. Run it in the transaction that has just checked who is asking. */
+export async function saveToken(tx: Prisma.TransactionClient, userId: string, kind: TokenKind): Promise<string> {
+  const raw = randomBytes(32).toString("base64url");
+  // A new link replaces the older ones of its kind.
+  await tx.authToken.deleteMany({ where: { userId, kind, usedAt: null } });
+  await tx.authToken.create({ data: { userId, kind, tokenHash: hashToken(raw), expiresAt: new Date(Date.now() + HOURS[kind] * 3_600_000) } });
+  return raw;
 }
 
 /** Uses a token up: the user it belongs to, or null when it is unknown, used or out of date. */
