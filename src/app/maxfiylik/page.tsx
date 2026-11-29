@@ -9,7 +9,7 @@ import { Container } from "@/components/ui/Container";
 export const metadata = { title: "Maxfiylik siyosati", description: "Tarmoq.uz qanday maʼlumotlarni yigʻadi, nima uchun va kimga koʻrsatadi." };
 
 const CONTACT_EMAIL = "theaccofsamandar@gmail.com";
-const UPDATED = "2026-yil 28-noyabr";
+const UPDATED = "2026-yil 29-noyabr";
 
 type Section = { title: string; text?: string[]; items?: string[]; after?: string[] };
 
@@ -28,6 +28,7 @@ const SECTIONS: Section[] = [
       "Google orqali kirsangiz: Google bizga faqat ismingizni, tasdiqlangan email manzilingizni va Google hisobingizning ichki identifikatorini beradi. Biz Google parolingizni koʻrmaymiz, Gmail, kontaktlar, Google Drive yoki boshqa maʼlumotlaringizga kirmaymiz va rasmingizni saqlamaymiz.",
       "Ijodkorlar: ochiq profil (sarlavha, tavsif, shahar, uskunalar, tillar, boshlangʻich narx, portfolio havolalari va rasmlari) hamda pul oʻtkazish uchun karta egasining ismi va karta raqami. Karta raqami shifrlangan holda saqlanadi, ochiq koʻrinishda faqat oxirgi 4 raqami qoladi.",
       "Buyurtmalar: buyurtma shartlari, xabarlar, yuklangan fayllar (masalan, tayyor video), sharhlar va mijoz toʻlov tasdigʻi sifatida yuklagan chek rasmi.",
+      "Ijodkor Telegram xabarlarini ulasa: Telegram suhbatining raqami. U faqat buyurtmalar haqida xabar yuborish uchun saqlanadi va ijodkor xabarlarni uzsa oʻchiriladi.",
       "Texnik maʼlumotlar: sayt xavfsizligi uchun muhim harakatlar (roʻyxatdan oʻtish, toʻlovlar) jurnalda qayd etiladi. Sayt joylashgan hosting xizmati texnik jurnallarda IP manzilingizni saqlashi mumkin.",
     ],
   },
@@ -49,7 +50,8 @@ const SECTIONS: Section[] = [
       "hisobingizni yaratish va tizimga kirishingizni taʼminlash;",
       "mijoz va ijodkorni bogʻlash, buyurtma, toʻlov va pul oʻtkazish jarayonini yuritish;",
       "saytni firibgarlik va ruxsatsiz kirishdan himoya qilish;",
-      "yangi ijodkor profili tekshiruvga yuborilganda sayt maʼmuriyatini Telegram orqali xabardor qilish (ijodkorning ismi va shahri yuboriladi).",
+      "yangi ijodkor profili tekshiruvga yuborilganda sayt maʼmuriyatini Telegram orqali xabardor qilish (ijodkorning ismi va shahri yuboriladi);",
+      "Telegramni ulagan ijodkorni buyurtmadagi voqealar haqida xabardor qilish (voqea turi, paket nomi va buyurtma sahifasiga havola yuboriladi).",
     ],
     after: ["Google orqali olingan maʼlumotlar faqat tizimga kirish va hisob yaratish uchun ishlatiladi, boshqa maqsadda ishlatilmaydi va sotilmaydi."],
   },
@@ -59,7 +61,7 @@ const SECTIONS: Section[] = [
       "Hamma: ijodkorning ochiq profili (ismi, sarlavhasi, tavsifi, shahari, narxi, portfoliosi va sharhlari).",
       "Buyurtma ishtirokchilari: shu buyurtma doirasidagi xabarlar va fayllarni mijoz va ijodkor koʻradi.",
       "Sayt maʼmuriyati: buyurtmalar, toʻlovlar va pul oʻtkazish uchun zarur maʼlumotlarni, shu jumladan ijodkorning karta maʼlumotlarini koʻradi.",
-      "Xizmat koʻrsatuvchilar: sayt Render xostingida ishlaydi, maʼlumotlar bazasi va fayllar Supabase xizmatida saqlanadi, Google orqali kirish uchun Google, maʼmuriyat xabarnomalari uchun Telegram ishlatiladi. Email xatlari yoqilgan boʻlsa, ular Resend xizmati orqali yuboriladi. Onlayn karta toʻlovi yoqilgan boʻlsa, toʻlov Whop xizmati sahifasida amalga oshiriladi: karta maʼlumotlari Whop’ga kiritiladi va bizga yetib kelmaydi, biz Whop’ga summa hamda buyurtmaning ichki raqamlarini yuboramiz.",
+      "Xizmat koʻrsatuvchilar: sayt Render xostingida ishlaydi, maʼlumotlar bazasi va fayllar Supabase xizmatida saqlanadi, Google orqali kirish uchun Google, maʼmuriyat va ijodkor xabarnomalari uchun Telegram ishlatiladi. Email xatlari yoqilgan boʻlsa, ular Resend xizmati orqali yuboriladi. Onlayn karta toʻlovi yoqilgan boʻlsa, toʻlov Whop xizmati sahifasida amalga oshiriladi: karta maʼlumotlari Whop’ga kiritiladi va bizga yetib kelmaydi, biz Whop’ga summa hamda buyurtmaning ichki raqamlarini yuboramiz.",
     ],
     after: ["Maʼlumotlaringizni sotmaymiz va reklama uchun uchinchi tomonlarga bermaymiz."],
   },

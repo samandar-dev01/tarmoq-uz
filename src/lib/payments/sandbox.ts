@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../db";
 import { HttpError } from "../errors";
 import { logAudit } from "../audit";
+import { alertCreator } from "../creatorAlerts";
 import { evaluateTestCard, type CardInput } from "./pure";
 import { markPaymentHeld } from "./escrow";
 import { notifyOrder } from "../notifications";
@@ -61,6 +62,7 @@ export async function confirmPayment(args: { orderId: string; paymentId: string;
     }
     throw e;
   }
+  if (result.ok) void alertCreator(orderId, clientId, "payment");
 
   await logAudit({
     actorId: clientId,

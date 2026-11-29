@@ -1,5 +1,5 @@
 /**
- * Admin notifications over Telegram (the Bot API is free).
+ * Telegram (the Bot API is free): the admin's notifications, and the sender that creator alerts (./creatorAlerts) use too.
  *
  * Entirely optional: with no TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID set, every call here is a no-op, so
  * local development, tests and deployments without Telegram behave exactly as before.
@@ -36,12 +36,19 @@ export function profileSubmittedMessage(p: { name: string; city?: string | null 
   ].join("\n");
 }
 
-/** Sends a plain-text message to the configured chat. Resolves true if Telegram accepted it, never rejects. */
+/** Sends a plain-text message to the admin's chat. Resolves true if Telegram accepted it, never rejects. */
 export async function sendTelegram(text: string): Promise<boolean> {
   const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
   if (!token || !chatId) return false;
+  return (await sendToChat(token, chatId, text)) === "sent";
+}
 
+/** "gone": this chat can not be written to any more (the bot was blocked, the Telegram account was deleted). */
+export type Sent = "sent" | "gone" | "failed";
+
+/** Sends one plain-text message to one chat. Never rejects. */
+export async function sendToChat(token: string, chatId: string, text: string): Promise<Sent> {
   try {
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
@@ -53,14 +60,14 @@ export async function sendTelegram(text: string): Promise<boolean> {
     if (!res.ok) {
       const detail = (await res.text().catch(() => "")).replaceAll(token, "***").slice(0, 200);
       console.error(`[notify] Telegram answered ${res.status}: ${detail}`);
-      return false;
+      return res.status === 403 ? "gone" : "failed";
     }
-    return true;
+    return "sent";
   } catch (err) {
     // Log the kind of failure only. The request URL contains the bot token, so never log it.
     const code = (err as { cause?: { code?: string } } | null)?.cause?.code;
     console.error(`[notify] Telegram request failed: ${err instanceof Error ? err.name : "unknown"}${code ? ` (${code})` : ""}`);
-    return false;
+    return "failed";
   }
 }
 

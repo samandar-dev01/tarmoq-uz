@@ -5,6 +5,7 @@ import { HttpError, handle, ok, readJson } from "@/lib/http";
 import { assertTransition } from "@/lib/orderMachine";
 import { refundEscrow, releaseEscrow } from "@/lib/payments/escrow";
 import { postOrderMessage } from "@/lib/messaging";
+import { alertCreator } from "@/lib/creatorAlerts";
 import { logAudit } from "@/lib/audit";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -38,6 +39,7 @@ export const POST = handle(async (req, ctx: Ctx) => {
     );
     return result;
   });
+  if (resolution === "refund") void alertCreator(order.id, admin.id, "cancelled");
   await logAudit({ actorId: admin.id, action: "DISPUTE_RESOLVED", entity: "Order", entityId: order.id, meta: { resolution, ...money } });
   return ok({ status: target });
 });

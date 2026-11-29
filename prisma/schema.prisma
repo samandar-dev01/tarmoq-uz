@@ -76,6 +76,8 @@ model User {
   /// Two-step sign-in: the authenticator secret (encrypted, src/lib/secretBox.ts), on once a code has been confirmed.
   totpSecretEnc   String?
   totpEnabledAt   DateTime?
+  /// The Telegram chat a creator connected for order alerts (src/lib/creatorAlerts.ts). Server only. Null: not connected.
+  telegramChatId  String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 

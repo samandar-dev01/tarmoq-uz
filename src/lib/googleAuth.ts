@@ -219,8 +219,8 @@ export async function resolveGoogleUser(profile: GoogleProfile, door: EntryRole,
     if (verdict.kind !== "ok") return verdict;
     // An unconfirmed address says nothing about who made the account: it may be a stranger who signed up with this
     // person's email and a password of their own. Google has now shown who owns the address, so that password and every
-    // session made before this moment end here. One update, so the account is never linked with them still working.
-    // Two-step sign-in goes with them: `admit` refused an account that had it on, so any found now was switched on in this
+    // session made before this moment end here, and so does a connected Telegram chat. One update, so the account is never
+    // linked with them still working. Two-step sign-in goes with them: `admit` refused an account that had it on, so any found now was switched on in this
     // very moment.
     const takeBack = !byEmail.emailVerifiedAt;
     let linked;
@@ -230,7 +230,10 @@ export async function resolveGoogleUser(profile: GoogleProfile, door: EntryRole,
         where: { id: byEmail.id, email: profile.email },
         data: {
           googleSub: profile.sub,
-          ...(takeBack && { passwordHash: null, totpEnabledAt: null, totpSecretEnc: null, tokenVersion: { increment: 1 }, emailVerifiedAt: new Date() }),
+          ...(takeBack && {
+            passwordHash: null, totpEnabledAt: null, totpSecretEnc: null, tokenVersion: { increment: 1 }, emailVerifiedAt: new Date(),
+            telegramChatId: null, authTokens: { deleteMany: { kind: "telegram" } },
+          }),
         },
         select: { tokenVersion: true },
       });

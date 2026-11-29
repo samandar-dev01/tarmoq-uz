@@ -6,6 +6,7 @@ import { assertTransition } from "@/lib/orderMachine";
 import { getParticipantOrder } from "@/lib/orders";
 import { logAudit } from "@/lib/audit";
 import { postOrderMessage } from "@/lib/messaging";
+import { alertCreator } from "@/lib/creatorAlerts";
 import { lockOrder } from "@/lib/orderLock";
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -30,6 +31,7 @@ export const POST = handle(async (req, ctx: Ctx) => {
     await tx.payment.updateMany({ where: { orderId: order.id, status: "REQUIRES_PAYMENT" }, data: { status: "FAILED", failureCode: "order_cancelled" } });
     await postOrderMessage(order.id, user.id, `Buyurtma bekor qilindi${reason ? `: ${reason}` : "."}`, tx, "cancelled");
   });
+  void alertCreator(order.id, user.id, "cancelled");
   await logAudit({ actorId: user.id, action: "ORDER_CANCELLED", entity: "Order", entityId: order.id, meta: { by: actor, reason } });
   return ok({ status: "CANCELLED" });
 });
