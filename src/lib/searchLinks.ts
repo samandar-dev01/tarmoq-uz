@@ -8,6 +8,16 @@ import type { SearchFilters } from "./providers";
 /** A creator's page: `/providers/<slug>` or `/ru/providers/<slug>`. */
 export const providerHref = (locale: Locale, slug: string): string => localHref(locale, `/providers/${slug}`);
 
+/**
+ * The address that is shared for one package: its creator's page, with the package named in the query (so the server can
+ * put it in the link preview and mark it) and in the fragment (so the browser scrolls to it).
+ */
+export const packageHref = (locale: Locale, slug: string, serviceId: string): string =>
+  `${providerHref(locale, slug)}?package=${serviceId}#${packageAnchor(serviceId)}`;
+
+/** The id of a package's card on the creator's page. */
+export const packageAnchor = (serviceId: string): string => `paket-${serviceId}`;
+
 /** The search page with these filters and this page number (the first page has no `page` parameter). */
 export function searchPageHref(locale: Locale, filters: SearchFilters, page: number): string {
   const qs = new URLSearchParams();

@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/Field";
 import { useAction } from "@/components/orders/useAction";
 import { useLocale, useT } from "@/i18n/client";
 import { formatUZS } from "@/lib/format";
+import { copyText } from "@/lib/clipboard";
 import { cleanCardNumber, formatCardNumber } from "@/lib/cardFormat";
 import { RECEIPT_MAX_BYTES, RECEIPT_MAX_MB } from "@/lib/payments/receiptPure";
 
@@ -21,35 +22,6 @@ type Props = {
   /** The client already pressed "I paid" and an admin has not checked the money yet. */
   waiting: boolean;
 };
-
-/**
- * Copies text to the clipboard. The call is made straight from the tap (no waiting first), which phones require.
- * Older browsers and pages without clipboard access fall back to a hidden field and the old copy command.
- */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // refused (no permission, or not a secure page): try the old way below
-  }
-  try {
-    const field = document.createElement("textarea");
-    field.value = text;
-    field.setAttribute("readonly", "");
-    field.style.cssText = "position:fixed;top:0;left:0;opacity:0";
-    document.body.appendChild(field);
-    field.select();
-    field.setSelectionRange(0, text.length);
-    const done = document.execCommand("copy");
-    document.body.removeChild(field);
-    return done;
-  } catch {
-    return false;
-  }
-}
 
 /** Checkout when clients pay by sending money to the owner's card (PAYMENT_PROVIDER=manual). */
 export function ManualTransfer({ orderId, amount, reference, card, holder, bank, waiting }: Props) {

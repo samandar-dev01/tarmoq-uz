@@ -19,7 +19,8 @@ const ROLES: { value: Role; title: string; hint: string }[] = [
 ];
 
 // `googleEnabled` is false until the owner has set the Google keys, so no button shows that could not work.
-export function RegisterForm({ initialRole, next, googleEnabled = false }: { initialRole: EntryRole; next: string | null; googleEnabled?: boolean }) {
+// `clientOnly` takes the choice of account type away (the person is on the way to order a package).
+export function RegisterForm({ initialRole, next, clientOnly = false, googleEnabled = false }: { initialRole: EntryRole; next: string | null; clientOnly?: boolean; googleEnabled?: boolean }) {
   const router = useRouter();
   const ready = useHydrated();
   const t = useT();
@@ -65,26 +66,28 @@ export function RegisterForm({ initialRole, next, googleEnabled = false }: { ini
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && <Alert variant="error">{error}</Alert>}
-      <div role="radiogroup" aria-label={t("Hisob turi")} className="grid gap-3">
-        {ROLES.map((r) => {
-          const selected = role === r.value;
-          return (
-            <button
-              key={r.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => setRole(r.value)}
-              className={`rounded-card border p-4 text-left transition-[transform,box-shadow,background-color,border-color] duration-200 ease-snap ${
-                selected ? "border-transparent bg-cobalt text-on-accent shadow-lift-sm" : "border-line-strong bg-surface hover:bg-paper-deep"
-              }`}
-            >
-              <span className="block font-bold">{t(r.title)}</span>
-              <span className={`mt-1 block text-sm ${selected ? "text-on-accent" : "text-ink-soft"}`}>{t(r.hint)}</span>
-            </button>
-          );
-        })}
-      </div>
+      {!clientOnly && (
+        <div role="radiogroup" aria-label={t("Hisob turi")} className="grid gap-3">
+          {ROLES.map((r) => {
+            const selected = role === r.value;
+            return (
+              <button
+                key={r.value}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setRole(r.value)}
+                className={`rounded-card border p-4 text-left transition-[transform,box-shadow,background-color,border-color] duration-200 ease-snap ${
+                  selected ? "border-transparent bg-cobalt text-on-accent shadow-lift-sm" : "border-line-strong bg-surface hover:bg-paper-deep"
+                }`}
+              >
+                <span className="block font-bold">{t(r.title)}</span>
+                <span className={`mt-1 block text-sm ${selected ? "text-on-accent" : "text-ink-soft"}`}>{t(r.hint)}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <Field label={t("Ism-familiya")} name="name" autoComplete="name" required error={fieldErrors.name?.[0]} />
       <Field label={t("Email")} name="email" type="email" autoComplete="email" required error={fieldErrors.email?.[0]} />
       <Field label={t("Telefon (ixtiyoriy)")} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" error={fieldErrors.phone?.[0]} />

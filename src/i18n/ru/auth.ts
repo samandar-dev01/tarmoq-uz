@@ -29,6 +29,7 @@ export const auth: Record<string, string> = {
   // Sign-up
   "Roʻyxatdan oʻtish": "Зарегистрироваться",
   "Hisob yarating": "Создайте аккаунт",
+  "Mijoz hisobini yarating": "Создайте аккаунт заказчика",
   "Bir daqiqa ichida tayyor boʻladi. Bank kartasi shart emas.": "Это займёт минуту. Банковская карта не нужна.",
   "Ijodkor topib, video buyurtma qilaman": "Найду креатора и закажу видео",
   "Ijodkorman": "Я креатор",
