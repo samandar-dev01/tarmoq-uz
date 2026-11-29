@@ -1,4 +1,4 @@
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { OrderButton } from "@/components/orders/OrderButton";
 import { cardClasses } from "@/components/ui/Card";
 import { translator } from "@/i18n/dictionary";
 import { getLocale } from "@/i18n/server";
@@ -11,9 +11,9 @@ export type ComparedPackage = { id: string; title: string; description: string; 
 
 /**
  * A creator's packages side by side, one column each, so they can be read across. Drawn only when there are at least two
- * to compare. The order button appears in a column only when `orderHref` is given (the viewer may order).
+ * to compare. The order button appears in a column only when `order` is given (the viewer may order).
  */
-export async function PackageCompare({ packages, orderHref }: { packages: ComparedPackage[]; orderHref?: (id: string) => string }) {
+export async function PackageCompare({ packages, order }: { packages: ComparedPackage[]; order?: { visitor: boolean } }) {
   if (packages.length < 2) return null;
   const locale = await getLocale();
   const t = translator(locale);
@@ -50,12 +50,12 @@ export async function PackageCompare({ packages, orderHref }: { packages: Compar
                 ))}
               </tr>
             ))}
-            {orderHref && (
+            {order && (
               <tr>
                 <td className={cell} />
                 {columns.map((p) => (
                   <td key={p.id} className={cell}>
-                    <ButtonLink href={orderHref(p.id)} variant="secondary" className="w-full" aria-label={`${t("Buyurtma berish")}: ${p.title}`}>{t("Buyurtma berish")}</ButtonLink>
+                    <OrderButton serviceId={p.id} visitor={order.visitor} variant="secondary" className="w-full" aria-label={`${t("Buyurtma berish")}: ${p.title}`} />
                   </td>
                 ))}
               </tr>

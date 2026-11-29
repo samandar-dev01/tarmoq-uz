@@ -10,6 +10,9 @@ import { formatDay, formatUZS, shortName } from "@/lib/format";
 import { PROFILE_STATUS_LABEL } from "@/lib/orderUi";
 import { formatPriceFrom } from "@/lib/publicFormat";
 import { breadcrumbJsonLd, creatorJsonLd, ogDefaults, pageAlternates } from "@/lib/seo";
+import { packageAnchor, packageHref } from "@/lib/searchLinks";
+import { OrderButton } from "@/components/orders/OrderButton";
+import { ShareButton } from "@/components/ShareButton";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PackageCompare } from "@/components/PackageCompare";
 import { avatarUrl } from "@/lib/avatar";
@@ -27,7 +30,7 @@ import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Stars } from "@/components/ui/Stars";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ package?: string | string[] }> };
 
 /**
  * The profile with everything the page shows. `cache` shares ONE query between `generateMetadata` and the page of the
@@ -56,11 +59,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!p || p.status !== "APPROVED") return { title: t("Ijodkor profili"), robots: { index: false, follow: false } };
   // The name and the headline are the creator's own words and stay as written in both languages; the address is this language's own.
   const alternates = pageAlternates(locale, `/providers/${params.slug}`);
+  // A shared package link previews that package (name and price). The page's one indexed address stays the profile.
+  const asked = (await props.searchParams).package;
+  const shared = p.services.find((s) => s.id === asked);
+  const title = shared ? `${shared.title}: ${formatUZS(shared.price, locale)}` : p.user.name;
+  const description = shared ? `${p.user.name}. ${shared.description}` : p.headline;
+  const url = shared ? `${alternates.canonical}?package=${shared.id}` : alternates.canonical;
   return {
-    title: p.user.name,
-    description: p.headline,
+    title,
+    description,
     alternates,
-    openGraph: { ...ogDefaults(locale), title: p.user.name, description: p.headline, url: alternates.canonical },
+    openGraph: { ...ogDefaults(locale), title, description, url },
   };
 }
 
@@ -69,6 +78,8 @@ export default async function ProviderPage(props: Props) {
   const locale = await getLocale();
   const t = translator(locale);
   const viewer = await getCurrentUser();
+  /** The package a shared link points at, if any. */
+  const sharedPackage = (await props.searchParams).package;
   // A creator sees their own public profile and no one else's. Decided before the lookup, so the answer is the same
   // for a profile that exists, one that is not approved and one that does not exist (no way to find out which are there).
   // The two lookups do not depend on each other, so a creator's check of "is this my own page" runs next to the profile load.
@@ -108,10 +119,6 @@ export default async function ProviderPage(props: Props) {
     void prisma.$executeRaw`UPDATE "ProviderProfile" SET "viewCount" = "viewCount" + 1 WHERE id = ${profile.id}`.catch(() => {});
   }
 
-  const orderHref = (serviceId: string) => {
-    const target = `/orders/new?service=${serviceId}`;
-    return viewer ? target : `/login?role=client&next=${encodeURIComponent(target)}`;
-  };
   const canOrder = !viewer || viewer.role === "CLIENT";
   const approved = profile.status === "APPROVED";
   // What the creator wrote stays as written. Everything the site says, and the stored values it shows (city, category, languages), is in the reader's language.
@@ -222,18 +229,27 @@ export default async function ProviderPage(props: Props) {
             ) : (
               <ul className="mt-4 space-y-4">
                 {profile.services.map((s) => (
-                  <li key={s.id} className={cardClasses({ padding: "none", className: "overflow-hidden sm:flex" })}>
+                  <li
+                    key={s.id}
+                    id={packageAnchor(s.id)}
+                    aria-current={s.id === sharedPackage ? "true" : undefined}
+                    className={cardClasses({ padding: "none", className: "scroll-mt-24 overflow-hidden aria-[current=true]:ring-2 aria-[current=true]:ring-cobalt sm:flex" })}
+                  >
                     <div className="min-w-0 flex-1 p-5">
-                      <h3 className="text-lg">{s.title}</h3>
+                      <div className="flex items-start justify-between gap-3">
+                        <h3 className="min-w-0 text-lg">{s.title}</h3>
+                        {/* Only a public profile has a link that opens for others. */}
+                        {approved && <ShareButton path={packageHref(locale, profile.slug, s.id)} title={s.title} />}
+                      </div>
                       <p className="mt-1.5 text-ink-soft">{s.description}</p>
                       <p className="mt-3 flex flex-wrap gap-2">
                         <span className={tagClasses("paper")}>{t("{days} kunda topshiriladi", { days: s.deliveryDays })}</span>
                         <span className={tagClasses("paper")}>{t("{count} ta tuzatish", { count: s.revisions })}</span>
                       </p>
                     </div>
-                    <div className="flex items-center justify-between gap-4 border-t border-dashed border-saffron/30 bg-saffron-tint p-5 sm:w-56 sm:shrink-0 sm:flex-col sm:items-stretch sm:justify-center sm:border-l-2 sm:border-t-0">
+                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-saffron/30 bg-saffron-tint p-5 sm:w-56 sm:shrink-0 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-center sm:border-l-2 sm:border-t-0">
                       <span className="text-xl font-extrabold tabular-nums tracking-tight">{formatUZS(s.price, locale)}</span>
-                      {canOrder && approved && <ButtonLink href={orderHref(s.id)}>{t("Buyurtma berish")}</ButtonLink>}
+                      {canOrder && approved && <OrderButton serviceId={s.id} visitor={!viewer} />}
                     </div>
                   </li>
                 ))}
@@ -241,7 +257,7 @@ export default async function ProviderPage(props: Props) {
             )}
           </section>
 
-          <PackageCompare packages={profile.services} orderHref={canOrder && approved ? orderHref : undefined} />
+          <PackageCompare packages={profile.services} order={canOrder && approved ? { visitor: !viewer } : undefined} />
 
           {profile.services.some((s) => readQa(s.faq).length > 0) && (
             <section>
