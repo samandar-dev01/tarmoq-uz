@@ -1,13 +1,23 @@
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { JOIN_PHOTO, photoSrc, photoSrcSet } from "@/lib/homeImages";
+import { CATALOG } from "@/lib/catalog";
+import { CATEGORY_PHOTOS, HERO_PHOTOS, JOIN_PHOTO, photoSrc, photoSrcSet } from "@/lib/homeImages";
 import { previewsOf } from "@/lib/thumbnail";
 
 const PUBLIC = join(__dirname, "..", "..", "public");
-const all = [JOIN_PHOTO];
+const all = [...Object.values(CATEGORY_PHOTOS), ...Object.values(HERO_PHOTOS), JOIN_PHOTO];
 
 describe("home page photographs", () => {
+  it("has one for every direction, and no other", () => {
+    expect(Object.keys(CATEGORY_PHOTOS).sort()).toEqual(CATALOG.map((c) => c.slug).sort());
+  });
+
+  it("never uses the same picture twice", () => {
+    expect(new Set(all.map((p) => p.name)).size).toBe(all.length);
+    expect(new Set(all.map((p) => p.source)).size).toBe(all.length);
+  });
+
   it("has every file on disk, small enough for a phone connection", () => {
     for (const p of all) {
       for (const width of p.widths) {
@@ -19,7 +29,7 @@ describe("home page photographs", () => {
   });
 
   it("offers the browser both widths", () => {
-    expect(photoSrcSet(JOIN_PHOTO)).toBe("/images/home/join-camera-480.webp 480w, /images/home/join-camera-960.webp 960w");
+    expect(photoSrcSet(CATEGORY_PHOTOS.drone!)).toBe("/images/home/cat-drone-400.webp 400w, /images/home/cat-drone-800.webp 800w");
   });
 });
 

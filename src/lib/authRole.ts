@@ -19,24 +19,6 @@ export const parseDoor = (v: string | string[] | undefined | null): Door => {
   return value === "provider" || value === "admin" ? value : "client";
 };
 
-/**
- * What a person said on the «how will you use the site?» screen: client or creator, one of the two. Null when nothing
- * (or something unknown) was said: the sign-up page then asks.
- */
-export const parseJoinChoice = (v: string | string[] | undefined | null): EntryRole | null => {
-  const value = first(v);
-  return value === "client" || value === "provider" ? value : null;
-};
-
-/** The sign-up form for this choice, or the choice screen itself when there is none, keeping a safe `next`. */
-export function joinHref(choice: EntryRole | null, next?: string | null): string {
-  const qs = new URLSearchParams(choice ? { role: choice } : {});
-  const safe = safeNext(next);
-  if (safe) qs.set("next", safe);
-  const query = qs.toString();
-  return query ? `/register?${query}` : "/register";
-}
-
 /** The one door an account may sign in through. */
 export const doorForRole = (role: AppRole): Door => (role === "ADMIN" ? "admin" : role === "PROVIDER" ? "provider" : "client");
 

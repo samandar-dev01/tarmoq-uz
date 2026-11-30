@@ -4,11 +4,13 @@
 import { tk } from "../i18n/dictionary";
 import { CITIES } from "./constants";
 
-/** The examples the home page's search field types out in turn. Each must be understood here (tests/unit/searchWords.test.ts). */
+/** The examples the home page's search field shows in turn. Each must be understood here (tests/unit/searchWords.test.ts). */
 export const SEARCH_EXAMPLES = [
-  tk("toʻy fotografi"),
-  tk("reels montaj"),
-  tk("dron tasvirga olish"),
+  tk("Toʻyimiz uchun fotograf kerak…"),
+  tk("Kafem uchun kreativ video…"),
+  tk("Instagram uchun professional reel…"),
+  tk("Dron orqali suratga olish…"),
+  tk("Mahsulotlarim uchun fotosessiya…"),
 ] as const;
 
 /** One thing a visitor can ask for. A package answers it by its direction, its subdirection or its words. */
@@ -56,22 +58,13 @@ const FILLER_WORDS = new Set(
     "для мне нам или мой моя мои моего моей моих наш наша нашу нашей нашего нашу хочу ищу надо через хороший хорошего недорого быстро"
   ).split(" "),
 );
-const FILLER_BEGINNINGS = ["kerak", "kreativ", "profession", "profesion", "sifatli", "izla", "qidir", "suratga", "tasvir", "xizmat", "ijodkor", "mutaxassis", "креатив", "креатор", "профессионал", "нуж", "съемк", "услуг", "специалист", "качествен", "сним"];
+const FILLER_BEGINNINGS = ["kerak", "kreativ", "profession", "profesion", "sifatli", "izla", "qidir", "suratga", "xizmat", "ijodkor", "mutaxassis", "креатив", "креатор", "профессионал", "нуж", "съемк", "услуг", "специалист", "качествен", "сним"];
 
 const MAX_OTHER_WORDS = 6;
 const APOSTROPHES = /[ʻʼ'’‘`]/g;
 
 /** The ways a word with an apostrophe may be written in a listing (toʻy, to'y, to’y, toy...). */
 export const spellings = (word: string): string[] => [...new Set(["ʻ", "ʼ", "'", "‘", "’", ""].map((mark) => word.replace(/ʻ/g, mark)))];
-
-/** A word as it is compared: lower case, with no apostrophes. */
-const bareWord = (word: string): string => word.toLocaleLowerCase("uz").replace(APOSTROPHES, "").replace(/ё/g, "е");
-
-/** The city a word names, endings and all («Samarqandda», «в Ташкенте»), or null. */
-export function cityOf(word: string): (typeof CITIES)[number] | null {
-  const bare = bareWord(word);
-  return CITIES.find((c) => CITY_WORDS[c].some((beginning) => bare.startsWith(beginning))) ?? null;
-}
 
 export type Meaning = {
   concepts: Concept[];
@@ -99,7 +92,7 @@ export function understand(query: string): Meaning {
       concepts.set(found.name, found);
       continue;
     }
-    const place = cityOf(word);
+    const place = CITIES.find((c) => CITY_WORDS[c].some((beginning) => bare.startsWith(beginning)));
     if (place) {
       city = place;
       continue;

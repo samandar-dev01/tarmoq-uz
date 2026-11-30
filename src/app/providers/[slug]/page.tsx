@@ -40,7 +40,7 @@ const getProfile = cache((slug: string) =>
   prisma.providerProfile.findUnique({
     where: { slug },
     include: {
-      user: { select: { id: true, name: true, role: true, isActive: true, createdAt: true, avatarUpdatedAt: true, lastSeenAt: true } },
+      user: { select: { id: true, name: true, isActive: true, createdAt: true, avatarUpdatedAt: true, lastSeenAt: true } },
       category: { select: { name: true, nameRu: true } },
       services: { where: { isActive: true }, orderBy: { price: "asc" } },
       portfolio: { orderBy: { sortOrder: "asc" } },
@@ -56,7 +56,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   if (!canBrowseCreators(await getCurrentUser())) return { title: t("Ijodkor profili"), robots: { index: false, follow: false } };
   const p = await getProfile(params.slug);
   // A page that is not public (unknown, or shown only to its owner or an admin as a preview) must never be indexed.
-  if (!p || p.status !== "APPROVED" || p.user.role === "CLIENT") return { title: t("Ijodkor profili"), robots: { index: false, follow: false } };
+  if (!p || p.status !== "APPROVED") return { title: t("Ijodkor profili"), robots: { index: false, follow: false } };
   // The name and the headline are the creator's own words and stay as written in both languages; the address is this language's own.
   const alternates = pageAlternates(locale, `/providers/${params.slug}`);
   // A shared package link previews that package (name and price). The page's one indexed address stays the profile.
@@ -94,10 +94,8 @@ export default async function ProviderPage(props: Props) {
 
   const isOwner = viewer?.id === profile.userId;
   const isAdmin = viewer?.role === "ADMIN";
-  // Only approved profiles of accounts working as creators are public (src/lib/providers.ts, listedWhere); the owner and
-  // admins may preview others.
-  const approved = profile.status === "APPROVED" && profile.user.role !== "CLIENT";
-  if (!approved && !isOwner && !isAdmin) notFound();
+  // Only approved profiles are public; owner and admins may preview others.
+  if (profile.status !== "APPROVED" && !isOwner && !isAdmin) notFound();
 
   const shownReviews = { providerUserId: profile.userId, isHidden: false };
   const [reviews, stars, talks, lastDelivery] = await Promise.all([
@@ -117,11 +115,12 @@ export default async function ProviderPage(props: Props) {
   const starTotal = stars.reduce((n, s) => n + s._count._all, 0);
   // A visit by someone else is counted for the creator's statistics. A raw write, so the profile's "updated" date (which
   // the sitemap shows) does not move; not awaited and never allowed to break the page.
-  if (approved && viewer?.id !== profile.userId && viewer?.role !== "ADMIN") {
+  if (profile.status === "APPROVED" && viewer?.id !== profile.userId && viewer?.role !== "ADMIN") {
     void prisma.$executeRaw`UPDATE "ProviderProfile" SET "viewCount" = "viewCount" + 1 WHERE id = ${profile.id}`.catch(() => {});
   }
 
   const canOrder = !viewer || viewer.role === "CLIENT";
+  const approved = profile.status === "APPROVED";
   // What the creator wrote stays as written. Everything the site says, and the stored values it shows (city, category, languages), is in the reader's language.
   const city = labelFor(locale, profile.city);
   const category = categoryName(locale, profile.category);
@@ -163,12 +162,7 @@ export default async function ProviderPage(props: Props) {
       {!approved && (
         <div className="mb-6">
           <Alert variant="info">
-            {/* An approved profile is hidden only because its account is working as a client just now. */}
-            {profile.status === "APPROVED" ? (
-              t("Hozir mijoz rejimi yoqilgan, shuning uchun bu ijodkor profili ommaga koʻrinmaydi.")
-            ) : (
-              <>{noteBefore}<strong>{t(PROFILE_STATUS_LABEL[profile.status]).toLowerCase()}</strong>{noteAfter}</>
-            )}
+            {noteBefore}<strong>{t(PROFILE_STATUS_LABEL[profile.status]).toLowerCase()}</strong>{noteAfter}
           </Alert>
         </div>
       )}
@@ -352,7 +346,7 @@ export default async function ProviderPage(props: Props) {
                         <p data-user-content className="mt-1 whitespace-pre-line text-ink-soft">{r.reply}</p>
                       </div>
                     ) : (
-                      isOwner && viewer?.role === "PROVIDER" && <ReviewReply reviewId={r.id} />
+                      isOwner && <ReviewReply reviewId={r.id} />
                     )}
                   </li>
                 ))}

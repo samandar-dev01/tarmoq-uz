@@ -267,12 +267,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
       {order.status === "COMPLETED" && isClient && !order.review && (
         <Card as="section">
           <h2>{t("Sharh qoldiring")}</h2>
-          {/* A finished order outlives a switch to creator mode; its review is still the client side's to write. */}
-          {user.role === "CLIENT" ? (
-            <div className="mt-4"><ReviewForm orderId={order.id} /></div>
-          ) : (
-            <p className="mt-3 text-ink-soft">{t("Sharh qoldirish uchun mijoz rejimiga oʻting (Sozlamalar).")}</p>
-          )}
+          <div className="mt-4"><ReviewForm orderId={order.id} /></div>
         </Card>
       )}
       {order.review && (

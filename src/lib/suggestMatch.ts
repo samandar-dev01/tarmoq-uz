@@ -2,8 +2,7 @@
 import type { Locale } from "../i18n/config";
 import { CATALOG, catalogName } from "./catalog";
 
-/** `city` is the creator's city, in the reader's language. */
-export type Suggestion = { label: string; kind: "category" | "creator" | "service"; href: string; city?: string };
+export type Suggestion = { label: string; kind: "category" | "creator" | "service"; href: string };
 
 /** What the reader typed and what is compared with it, without case and without any apostrophe («toy» finds «Toʻy»). */
 export const normalize = (text: string): string => text.toLocaleLowerCase("uz").replace(/[ʻʼ'’‘`]/g, "").replace(/\s+/g, " ").trim();

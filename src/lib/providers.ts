@@ -21,8 +21,6 @@ export const searchSchema = z.object({
   level: z.coerce.number().pipe(z.union([z.literal(1), z.literal(2), z.literal(3)])).optional(),
   lang: z.enum(LANGUAGES).optional(),
   online: z.literal("1").optional(),
-  // What the search page lists: packages (nothing said), or the creators themselves.
-  view: z.literal("creators").optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });
 export type SearchFilters = z.infer<typeof searchSchema>;
@@ -62,33 +60,22 @@ export const CARD_SELECT = {
   id: true, slug: true, headline: true, city: true, district: true,
   startingPrice: true, ratingAvg: true, ratingCount: true, completedCount: true, languages: true,
   user: { select: { id: true, name: true, avatarUpdatedAt: true, lastSeenAt: true } },
-  category: { select: { slug: true, name: true, nameRu: true } },
-  // The subdirections of the packages on offer say the profession on the card (src/lib/profession.ts).
-  services: { where: { isActive: true }, take: 12, select: { subcategory: true } },
+  category: { select: { name: true, nameRu: true } },
   // The card's preview of the work (up to three pictures are shown; a few more are read for items with no picture).
   portfolio: { orderBy: { sortOrder: "asc" }, take: 8, select: { imageUrl: true, videoUrl: true } },
 } satisfies Prisma.ProviderProfileSelect;
 
-/**
- * The accounts whose creator profile is public: active, and not switched to ordering as a client (an account works in one
- * of the two ways at a time, src/lib/accountMode.ts; while it is a client its profile is kept but not listed).
- */
-export const listedUser = (): Prisma.UserWhereInput => ({ isActive: true, role: { not: "CLIENT" } });
+/** Who may be listed at all: approved profiles of active accounts. */
+export const listedWhere = (): Prisma.ProviderProfileWhereInput => ({ status: "APPROVED", user: { isActive: true } });
 
-/** Who may be listed at all: approved profiles of those accounts. */
-export const listedWhere = (): Prisma.ProviderProfileWhereInput => ({ status: "APPROVED", user: listedUser() });
-
-function buildWhere(filters: SearchFilters, now = Date.now()): Prisma.ProviderProfileWhereInput {
-  const { q, city, category, sub, minPrice, maxPrice, days, level, lang, online } = filters;
+function buildWhere(filters: SearchFilters): Prisma.ProviderProfileWhereInput {
+  const { q, city, category, sub, minPrice, maxPrice } = filters;
   const where = listedWhere();
-  if (online) where.user = { ...listedUser(), lastSeenAt: { gt: new Date(now - ONLINE_MS) } };
   if (city) where.city = city;
   if (category) where.category = { slug: category };
-  if (lang) where.languages = { has: lang };
-  if (level) Object.assign(where, levelWhere(level));
-  // One of the creator's active packages has to match the price range, the subdirection and the delivery time together.
-  if (minPrice !== undefined || maxPrice !== undefined || sub !== undefined || days !== undefined) {
-    where.services = { some: { isActive: true, price: { gte: minPrice, lte: maxPrice }, subcategory: sub, deliveryDays: days ? { lte: days } : undefined } };
+  // One of the creator's active packages has to match the price range and the subdirection together.
+  if (minPrice !== undefined || maxPrice !== undefined || sub !== undefined) {
+    where.services = { some: { isActive: true, price: { gte: minPrice, lte: maxPrice }, subcategory: sub } };
   }
   if (q) {
     where.OR = [
@@ -101,30 +88,24 @@ function buildWhere(filters: SearchFilters, now = Date.now()): Prisma.ProviderPr
   return where;
 }
 
-/** The creators, for the search page's «Ijodkorlar» view and the API. A sentence is read as the package search reads it. */
 export async function searchProviders(filters: SearchFilters, pageSize = PAGE_SIZE) {
   const { sort, page } = filters;
+  const where = buildWhere(filters);
+
   // Two plain reads at the same time. They used to run inside one transaction (BEGIN, count, select, COMMIT: four round
   // trips one after another); a count next to a list does not need to be one consistent snapshot.
-  const read = (where: Prisma.ProviderProfileWhereInput) =>
-    Promise.all([
-      prisma.providerProfile.count({ where }),
-      prisma.providerProfile.findMany({ where, orderBy: ORDER[sort], skip: (page - 1) * pageSize, take: pageSize, select: CARD_SELECT }),
-    ]);
-  let [total, items] = await read(buildWhere(filters));
-  let close = false;
-  if (total === 0) {
-    // The creators with a package that answers the sentence (src/lib/searchWords.ts).
-    for (const search of meaningSearches(filters)) {
-      [total, items] = await read({ ...listedWhere(), services: { some: search.where } });
-      if (total > 0) {
-        close = search.close;
-        break;
-      }
-    }
-  }
+  const [total, items] = await Promise.all([
+    prisma.providerProfile.count({ where }),
+    prisma.providerProfile.findMany({
+      where,
+      orderBy: ORDER[sort],
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+      select: CARD_SELECT,
+    }),
+  ]);
 
-  return { items, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)), close };
+  return { items, total, page, pageSize, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 
 /**
@@ -165,21 +146,20 @@ const SERVICE_ORDER: Record<SearchFilters["sort"], Prisma.ServiceOrderByWithRela
   newest: [{ profile: { createdAt: "desc" } }, { id: "desc" }],
 };
 
-/** A creator of at least this level (src/lib/levels.ts). */
-function levelWhere(level: 1 | 2 | 3): Prisma.ProviderProfileWhereInput {
-  const [completed, reviews, rating] = LEVEL_MINIMUM[level];
-  return { completedCount: { gte: completed }, ratingCount: { gte: reviews }, ratingAvg: { gte: rating } };
-}
-
 export function serviceWhere(filters: SearchFilters, now = Date.now()): Prisma.ServiceWhereInput {
   const { q, city, category, sub, minPrice, maxPrice, days, level, lang, online } = filters;
-  const user = listedUser();
+  const user: Prisma.UserWhereInput = { isActive: true };
   if (online) user.lastSeenAt = { gt: new Date(now - ONLINE_MS) };
   const profile: Prisma.ProviderProfileWhereInput = { status: "APPROVED", user };
   if (city) profile.city = city;
   if (category) profile.category = { slug: category };
   if (lang) profile.languages = { has: lang };
-  if (level) Object.assign(profile, levelWhere(level));
+  if (level) {
+    const [completed, reviews, rating] = LEVEL_MINIMUM[level];
+    profile.completedCount = { gte: completed };
+    profile.ratingCount = { gte: reviews };
+    profile.ratingAvg = { gte: rating };
+  }
   const where: Prisma.ServiceWhereInput = { isActive: true, profile };
   if (minPrice !== undefined || maxPrice !== undefined) where.price = { gte: minPrice, lte: maxPrice };
   if (sub) where.subcategory = sub;
