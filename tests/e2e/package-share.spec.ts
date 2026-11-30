@@ -97,7 +97,7 @@ test("a visitor registers from the pop-up as a client and lands on that package'
 
   await expect(page).toHaveURL(/\/register\?role=client/);
   await expect(page.getByRole("heading", { name: "Mijoz hisobini yarating" })).toBeVisible();
-  await expect(page.getByRole("radio")).toHaveCount(0); // no creator choice on this way in
+  await expect(page.getByRole("link", { name: "Oʻzgartirish" })).toHaveCount(0); // no creator choice on this way in
   await settled(page);
   await page.getByLabel("Ism-familiya").fill("Share Client");
   await page.getByLabel("Email").fill(`e2e-share-${Date.now()}@example.test`);
@@ -129,7 +129,7 @@ test("someone with a client account signs in from the pop-up and lands on the or
 
 test("the ordinary sign-up still asks which kind of account", async ({ page }) => {
   await page.goto("/register");
-  await expect(page.getByRole("radio")).toHaveCount(2);
+  await expect(page.getByRole("main").getByRole("link", { name: /^(Mijozman|Ijodkorman)/ })).toHaveCount(2);
 });
 
 test("the owner can share their package; another creator does not see it", async ({ page, browser }) => {

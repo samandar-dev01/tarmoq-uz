@@ -26,9 +26,9 @@ export default async function NewOrderPage(props: { searchParams: Promise<{ serv
 
   const service = await prisma.service.findUnique({
     where: { id: searchParams.service },
-    include: { profile: { include: { user: { select: { name: true, isActive: true } } } } },
+    include: { profile: { include: { user: { select: { name: true, isActive: true, role: true } } } } },
   });
-  const available = service && service.isActive && service.profile.status === "APPROVED" && service.profile.user.isActive;
+  const available = service && service.isActive && service.profile.status === "APPROVED" && service.profile.user.isActive && service.profile.user.role !== "CLIENT";
 
   if (!available) {
     return (

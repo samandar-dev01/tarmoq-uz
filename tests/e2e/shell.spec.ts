@@ -24,6 +24,10 @@ const panel = (page: Page) => page.getByRole("menu");
 const item = (page: Page, name: string) => panel(page).getByRole("menuitem", { name, exact: true });
 const itemNames = async (page: Page) => (await panel(page).getByRole("menuitem").allInnerTexts()).map((t) => t.trim());
 const themeToggle = (page: Page) => header(page).getByRole("button", { name: /rejimga oʻtish$/ });
+const signIn = (page: Page) => header(page).getByRole("link", { name: "Kirish", exact: true });
+const menuButton = (page: Page) => header(page).getByRole("button", { name: "Menyu", exact: true });
+const drawer = (page: Page) => page.getByRole("dialog", { name: "Menyu" });
+const join = (page: Page) => header(page).getByRole("link", { name: "Qoʻshilish", exact: true });
 const scrollWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 
 async function setTheme(page: Page, theme: "dark" | "light") {
@@ -127,25 +131,26 @@ test.describe("the account menu in the header", () => {
     await expect(box).toContainText("Mijoz");
     await expect(panel(page)).toHaveAttribute("aria-labelledby", /.+/);
     // The note is outside the list of items: the list has only items and the divider.
-    expect(await panel(page).evaluate((el) => [...el.children].map((c) => c.getAttribute("role")))).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem"]); // three destinations, Bildirishnomalar, Sozlamalar, Yordam, divider, Chiqish
+    expect(await panel(page).evaluate((el) => [...el.children].map((c) => c.getAttribute("role")))).toEqual(["menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "menuitem", "separator", "menuitem"]); // four destinations, Bildirishnomalar, Sozlamalar, Yordam, divider, Chiqish
     await expect(panel(page).getByText("Demo Mijoz")).toHaveCount(0);
     await expect(page.getByRole("menuitem", { name: "Sozlamalar" })).toHaveAttribute("href", "/settings");
   });
 });
 
 test.describe("what each role finds in the menu", () => {
-  test("a client has Kabinet, Xabarlar and Ijodkorlar, then Chiqish", async ({ page }) => {
+  test("a client has Kabinet, Xabarlar, Xizmatlar and Ijodkorlar, then Chiqish", async ({ page }) => {
     await login(page, CLIENT.email);
     await page.goto("/");
     await settled(page);
     await openMenu(page);
-    expect(await itemNames(page)).toEqual(["Kabinet", "Xabarlar", "Ijodkorlar", "Bildirishnomalar", "Sozlamalar", "Yordam", "Chiqish"]);
+    expect(await itemNames(page)).toEqual(["Kabinet", "Xabarlar", "Xizmatlar", "Ijodkorlar", "Bildirishnomalar", "Sozlamalar", "Yordam", "Chiqish"]);
     await expect(item(page, "Kabinet")).toHaveAttribute("href", CLIENT.home);
     await expect(item(page, "Xabarlar")).toHaveAttribute("href", "/messages");
-    await expect(item(page, "Ijodkorlar")).toHaveAttribute("href", "/search");
-    // On a wide screen the creator list and messages are also plain header links, and the cabinet is not.
+    await expect(item(page, "Xizmatlar")).toHaveAttribute("href", "/search");
+    await expect(item(page, "Ijodkorlar")).toHaveAttribute("href", "/search?view=creators");
+    // On a wide screen the packages, the creators and messages are also plain header links, and the cabinet is not.
     const plain = header(page).getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link");
-    expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Ijodkorlar", "Xabarlar"]);
+    expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Xizmatlar", "Ijodkorlar", "Xabarlar"]);
   });
 
   test("a creator has Kabinet and Xabarlar and never Ijodkorlar", async ({ page }) => {
@@ -156,7 +161,7 @@ test.describe("what each role finds in the menu", () => {
     expect(await itemNames(page)).toEqual(["Kabinet", "Xabarlar", "Bildirishnomalar", "Sozlamalar", "Yordam", "Chiqish"]);
     await expect(item(page, "Kabinet")).toHaveAttribute("href", CREATOR.home);
     await expect(page.getByRole("menuitem", { name: "Ijodkorlar" })).toHaveCount(0);
-    await expect(page.locator('header a[href="/search"]')).toHaveCount(0);
+    await expect(page.locator('header a[href^="/search"]')).toHaveCount(0);
     const plain = header(page).getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link");
     expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Xabarlar"]);
   });
@@ -166,7 +171,7 @@ test.describe("what each role finds in the menu", () => {
     await page.goto("/admin");
     await settled(page);
     await openMenu(page);
-    expect(await itemNames(page)).toEqual(["Admin", "Ijodkorlar", "Bildirishnomalar", "Sozlamalar", "Chiqish"]);
+    expect(await itemNames(page)).toEqual(["Admin", "Xizmatlar", "Ijodkorlar", "Bildirishnomalar", "Sozlamalar", "Chiqish"]);
     await expect(item(page, "Admin")).toHaveAttribute("href", "/admin");
     await expect(page.getByRole("menuitem", { name: "Xabarlar" })).toHaveCount(0);
     await expect(page.locator('header a[href="/messages"]')).toHaveCount(0);
@@ -175,45 +180,83 @@ test.describe("what each role finds in the menu", () => {
     await expect(item(page, "Ijodkorlar")).not.toHaveAttribute("aria-current", /.*/);
   });
 
-  test("a visitor has no account menu: the sign-in buttons and Menyu are as before", async ({ page }) => {
+  test("a visitor has no account menu: the two places to look, a Kirish text link and the Qoʻshilish button", async ({ page }) => {
     await page.goto("/");
     await settled(page);
     await expect(trigger(page)).toHaveCount(0);
-    await expect(header(page).getByRole("link", { name: "Mijoz sifatida kirish" })).toBeVisible();
-    await expect(header(page).getByRole("link", { name: "Ijodkor sifatida kirish" })).toBeVisible();
-    await page.setViewportSize({ width: 390, height: 844 });
-    await expect(header(page).locator("summary", { hasText: "Menyu" })).toBeVisible();
+    const plain = header(page).getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link");
+    expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Xizmatlar", "Ijodkorlar"]);
+    await expect(signIn(page)).toHaveAttribute("href", "/login?role=client");
+    await expect(join(page)).toHaveAttribute("href", "/register");
+    await expect(menuButton(page)).toBeHidden();
+    // Signing up is offered on the sign-in page too.
+    await signIn(page).click();
+    await expect(page.getByRole("link", { name: "Roʻyxatdan oʻting" })).toHaveAttribute("href", "/register?role=client");
   });
 
-  test("a visitor on a phone sees both ways in and sign-up without opening Menyu, but not on those pages themselves", async ({ page }) => {
+  test("on a phone a visitor has the name and a menu button; the menu slides in with everything", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await settled(page);
-    const ways = page.getByRole("navigation", { name: "Kirish", exact: true });
-    for (const [name, href] of [
-      ["Mijoz sifatida kirish", "/login?role=client"],
-      ["Ijodkor sifatida kirish", "/login?role=provider"],
-      ["Roʻyxatdan oʻting", "/register"],
-    ] as const) {
-      const link = ways.getByRole("link", { name });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute("href", href);
-      expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await expect(signIn(page)).toBeHidden();
+    await expect(join(page)).toBeHidden();
+    await expect(themeToggle(page)).toHaveCount(0);
+    await expect(drawer(page)).toBeHidden();
+    await menuButton(page).click();
+    await expect(drawer(page)).toBeVisible();
+    await expect(menuButton(page).or(drawer(page)).first()).toBeVisible();
+    const names = (await drawer(page).locator("a:visible, button[aria-label$='rejimga oʻtish']").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label") ?? el.textContent!.trim()))).filter(Boolean);
+    expect(names).toEqual(["Xizmatlarni koʻrish", "Ijodkorlarni topish", "Qorongʻi rejimga oʻtish", "Qoʻshilish", "Kirish", "Yordam"]);
+    await expect(drawer(page).getByRole("link", { name: "Ijodkorlarni topish" })).toHaveAttribute("href", "/search?view=creators");
+    await expect(drawer(page).getByRole("link", { name: "Qoʻshilish" })).toHaveAttribute("href", "/register");
+    for (const box of await drawer(page).locator("a:visible, button:visible").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+    // The close button, Escape and a press beside the panel each close it, and the focus goes back to the button.
+    await drawer(page).getByRole("button", { name: "Yopish" }).click();
+    await expect(drawer(page)).toBeHidden();
+    await expect(menuButton(page)).toBeFocused();
+    await menuButton(page).click();
+    await page.keyboard.press("Escape");
+    await expect(drawer(page)).toBeHidden();
+    await menuButton(page).click();
+    await page.mouse.click(10, 400);
+    await expect(drawer(page)).toBeHidden();
+    // A link goes there and leaves no menu behind.
+    await menuButton(page).click();
+    await drawer(page).getByRole("link", { name: "Ijodkorlarni topish" }).click();
+    await expect(page).toHaveURL(/\/search\?view=creators$/);
+    await expect(drawer(page)).toBeHidden();
+  });
+
+  for (const width of [1440, 768, 390, 360, 320]) {
+    test(`a visitor at ${width} px reaches signing in, and the page does not scroll sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      await settled(page);
+      if (width < 768) {
+        const menu = (await menuButton(page).boundingBox())!;
+        expect(menu.width).toBeGreaterThanOrEqual(44);
+        expect(menu.height).toBeGreaterThanOrEqual(44);
+        expect(menu.x + menu.width).toBeLessThanOrEqual(width);
+      } else {
+        for (const control of [signIn(page), join(page)]) {
+          const box = (await control.boundingBox())!;
+          expect(box.height).toBeGreaterThanOrEqual(40); // 44 on a phone, 40 once a mouse is likely
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+        }
+      }
+      expect(await scrollWidth(page)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test("Kirish opens the tab used last time: the creator's after a creator, never the admin's", async ({ page }) => {
+    for (const [who, door] of [[CREATOR, "provider"], [ADMIN, "client"]] as const) {
+      await login(page, who.email);
+      await page.goto(who === ADMIN ? who.home : "/");
+      await settled(page);
+      await openMenu(page);
+      await item(page, "Chiqish").click();
+      await expect(signIn(page)).toHaveAttribute("href", `/login?role=${door}`);
     }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    for (const path of ["/login?role=client", "/register"]) {
-      await page.goto(path);
-      await expect(ways).toHaveCount(0);
-    }
-    // A wide screen has the buttons in the bar instead.
-    await page.goto("/");
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(ways).toBeHidden();
-    // Signed in, there is nothing to offer.
-    await login(page, CLIENT.email);
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
-    await expect(ways).toHaveCount(0);
   });
 });
 
@@ -286,6 +329,8 @@ test.describe("opening and closing", () => {
     await expect(item(page, "Kabinet")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(item(page, "Xabarlar")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(item(page, "Xizmatlar")).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(item(page, "Ijodkorlar")).toBeFocused();
     await page.keyboard.press("ArrowDown");
@@ -413,7 +458,7 @@ test.describe("signing out", () => {
     await openMenu(page);
     await item(page, "Chiqish").click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(header(page).getByRole("link", { name: "Mijoz sifatida kirish" })).toBeVisible();
+    await expect(signIn(page)).toBeVisible();
     await expect(trigger(page)).toHaveCount(0);
     const names = (await page.context().cookies()).map((c) => c.name);
     expect(names).not.toContain("session");
@@ -461,7 +506,7 @@ test.describe("signing out", () => {
     await page.unroute("**/api/auth/logout");
     await item(page, "Chiqish").click();
     await expect(trigger(page)).toHaveCount(0);
-    await expect(header(page).getByRole("link", { name: "Mijoz sifatida kirish" })).toBeVisible();
+    await expect(signIn(page)).toBeVisible();
   });
 });
 
@@ -475,17 +520,17 @@ test.describe("the footer fits who is looking", () => {
   // Everyone but an admin ends with Yordam, the support team's Telegram (an outside address, so no site prefix).
   const HELP_HREF = "https://t.me/justuzbe";
 
-  test("a visitor keeps the three links of before, then Yordam", async ({ page }) => {
+  test("a visitor has the two places to look, the two ways to join, then Yordam", async ({ page }) => {
     await page.goto("/");
-    expect(await footerLinks(page)).toEqual(["Ijodkorlar", "Ijodkor boʻlib qoʻshilish", "Buyurtma bermoqchiman", "Yordam"]);
-    expect(await footerHrefs(page)).toEqual(["/search", "/register?role=provider", "/register?role=client", HELP_HREF]);
+    expect(await footerLinks(page)).toEqual(["Xizmatlar", "Ijodkorlar", "Ijodkor boʻlib qoʻshilish", "Buyurtma bermoqchiman", "Yordam"]);
+    expect(await footerHrefs(page)).toEqual(["/search", "/search?view=creators", "/register?role=provider", "/register?role=client", HELP_HREF]);
   });
 
-  test("a client has Ijodkorlar, Kabinet and Xabarlar, then Yordam", async ({ page }) => {
+  test("a client has Xizmatlar, Ijodkorlar, Kabinet and Xabarlar, then Yordam", async ({ page }) => {
     await login(page, CLIENT.email);
     await page.goto("/");
-    expect(await footerLinks(page)).toEqual(["Ijodkorlar", "Kabinet", "Xabarlar", "Yordam"]);
-    expect(await footerHrefs(page)).toEqual(["/search", CLIENT.home, "/messages", HELP_HREF]);
+    expect(await footerLinks(page)).toEqual(["Xizmatlar", "Ijodkorlar", "Kabinet", "Xabarlar", "Yordam"]);
+    expect(await footerHrefs(page)).toEqual(["/search", "/search?view=creators", CLIENT.home, "/messages", HELP_HREF]);
   });
 
   test("a creator has Kabinet and Xabarlar, then Yordam, never Ijodkorlar", async ({ page }) => {

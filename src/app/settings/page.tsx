@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { AvatarForm } from "@/components/settings/AvatarForm";
+import { ModeForm } from "@/components/settings/ModeForm";
 import { EmailForm, PasswordForm, ProfileForm, SignOutEverywhere } from "@/components/settings/AccountForms";
 import { TwoFactorForm, VerifyEmailAgain } from "@/components/security/SecurityForms";
 import { mailEnabled } from "@/lib/mail";
@@ -33,6 +34,13 @@ export default async function SettingsPage() {
           <h2>{t("Shaxsiy maʼlumotlar")}</h2>
           <ProfileForm name={user.name} phone={user.phone ?? ""} />
         </Card>
+        {/* One account for both: a person switches here (an admin account has no other side). */}
+        {user.role !== "ADMIN" && (
+          <Card as="section" padding="lg">
+            <h2 id="hisob-turi">{t("Hisob turi")}</h2>
+            <ModeForm mode={user.role} />
+          </Card>
+        )}
         {hasPassword ? (
           <>
             <Card as="section" padding="lg">

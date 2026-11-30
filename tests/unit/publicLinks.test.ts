@@ -69,7 +69,7 @@ describe("no public page writes a link to a public page by hand", () => {
   });
 
   it("and they really do call it", () => {
-    expect(read("src/app/page.tsx")).toContain('localHref(locale, "/search")');
+    expect(read("src/app/page.tsx")).toContain('localHref(locale, "/search?view=creators")');
     expect(read("src/components/FilterPanel.tsx")).toContain('localHref(locale, "/search")');
     expect(read("src/components/ProviderCard.tsx")).toContain("providerHref(locale, p.slug)");
     expect(read("src/app/not-found.tsx")).toContain('localHref(locale, "/")');

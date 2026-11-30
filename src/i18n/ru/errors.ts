@@ -186,6 +186,11 @@ export const errors: Record<string, string> = {
   "Toʻlov tekshirilmoqda. Qayta toʻlamang.": "Оплата проверяется. Не платите повторно.",
   "Toʻlovingiz administrator tekshiruvida. Qayta toʻlamang.": "Ваш платёж проверяет администратор. Не платите повторно.",
   "Imzo notoʻgʻri.": "Неверная подпись.",
+  // Switching between client and creator (src/lib/accountMode.ts)
+  "Hisob turini tanlang": "Выберите тип аккаунта",
+  "Avval tugallanmagan buyurtmalarni yakunlang: {count} ta.": "Сначала завершите незаконченные заказы: {count}.",
+  "Avval javob kutayotgan takliflaringizni qaytarib oling (Xabarlar boʻlimida).": "Сначала отзовите предложения, ожидающие ответа (в разделе «Сообщения»).",
+  "Buyurtma berish uchun mijoz rejimiga oʻting (Sozlamalar).": "Чтобы заказать, переключитесь в режим заказчика (Настройки).",
   // Telegram alerts (src/app/api/account/telegram)
   "Telegram bilan bogʻlanib boʻlmadi. Birozdan keyin qayta urinib koʻring.": "Не удалось связаться с Telegram. Повторите чуть позже.",
 };

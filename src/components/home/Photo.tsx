@@ -5,7 +5,7 @@ import { photoSrc, photoSrcSet, type HomePhoto } from "@/lib/homeImages";
  * Decorative: the words beside or on it carry the meaning, so it has no alternative text.
  * `sizes` is how wide the box is, so the browser picks the smaller file where that is enough.
  */
-export function Photo({ photo, sizes, priority, lazy = true, className = "" }: { photo: HomePhoto; sizes: string; priority?: boolean; lazy?: boolean; className?: string }) {
+export function Photo({ photo, sizes, className = "" }: { photo: HomePhoto; sizes: string; className?: string }) {
   const [, wide] = photo.widths;
   const [w, h] = photo.ratio.split(":").map(Number) as [number, number];
   return (
@@ -17,8 +17,7 @@ export function Photo({ photo, sizes, priority, lazy = true, className = "" }: {
       width={wide}
       height={Math.round((wide * h) / w)}
       alt=""
-      loading={priority || !lazy ? "eager" : "lazy"}
-      fetchPriority={priority ? "high" : undefined}
+      loading="lazy"
       decoding="async"
       className={`absolute inset-0 h-full w-full object-cover ${className}`.trim()}
     />

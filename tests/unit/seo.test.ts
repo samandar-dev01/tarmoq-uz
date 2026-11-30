@@ -433,7 +433,7 @@ describe("the sitemap and the llms.txt route (database mocked)", () => {
     // Only approved profiles of active accounts, ordered, capped, and a single query for them.
     expect(findProfiles).toHaveBeenCalledTimes(1);
     const args = findProfiles.mock.calls[0]![0];
-    expect(args.where).toEqual({ status: "APPROVED", user: { isActive: true } });
+    expect(args.where).toEqual({ status: "APPROVED", user: { isActive: true, role: { not: "CLIENT" } } });
     expect(args.take).toBe(5000);
     expect(args.select).toEqual({ slug: true, updatedAt: true });
   });
@@ -464,7 +464,7 @@ describe("the sitemap and the llms.txt route (database mocked)", () => {
     expect(res.headers.get("cache-control")).toContain("max-age=3600");
     const body = await res.text();
     expect(body).toContain("https://tarmoq.example/providers/jasur-karimov");
-    expect(findProfiles.mock.calls[0]![0].where).toEqual({ status: "APPROVED", user: { isActive: true } });
+    expect(findProfiles.mock.calls[0]![0].where).toEqual({ status: "APPROVED", user: { isActive: true, role: { not: "CLIENT" } } });
   });
 });
 

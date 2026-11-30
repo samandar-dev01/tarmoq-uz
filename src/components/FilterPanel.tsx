@@ -3,7 +3,8 @@ import { localHref } from "@/i18n/paths";
 import { getLocale } from "@/i18n/server";
 import { categoryName, CITIES, labelFor, LANGUAGES, SORTS } from "@/lib/constants";
 import { LEVEL_LABEL } from "@/lib/levels";
-import type { SearchFilters } from "@/lib/providers";
+import { searchSchema, type SearchFilters } from "@/lib/providers";
+import { searchViewHref } from "@/lib/searchLinks";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { cardClasses } from "@/components/ui/Card";
@@ -24,7 +25,7 @@ export async function FilterPanel({
     // The key makes the form start over when the URL's filters change (a category pill, Tozalash, a link from home).
     // Without it React keeps what was typed and ignores the new defaults, so the form and the results would disagree.
     <form
-      key={[filters.q, filters.city, filters.category, filters.sub, filters.minPrice, filters.maxPrice, filters.sort, filters.days, filters.level, filters.lang, filters.online].map((v) => v ?? "").join("|")}
+      key={[filters.q, filters.city, filters.category, filters.sub, filters.minPrice, filters.maxPrice, filters.sort, filters.days, filters.level, filters.lang, filters.online, filters.view].map((v) => v ?? "").join("|")}
       action={localHref(locale, "/search")}
       method="get"
       className={cardClasses({ padding: "md", className: "sm:p-6" })}
@@ -43,8 +44,9 @@ export async function FilterPanel({
           {categories.map((c) => <option key={c.slug} value={c.slug}>{categoryName(locale, c)}</option>)}
         </Field>
       </div>
-      {/* The chosen subdirection (its pills are under the form) is kept when the form is sent. */}
+      {/* The chosen subdirection (its pills are under the form) is kept when the form is sent, and so is the creators view. */}
       {filters.sub && <input type="hidden" name="sub" value={filters.sub} />}
+      {filters.view && <input type="hidden" name="view" value={filters.view} />}
       {/* Row two narrows the list; the controls sit on one baseline even when a label wraps. */}
       <div className="mt-4 grid grid-cols-1 items-end gap-4 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_auto]">
         <Field label={t("Eng kam narx (soʻm)")} name="minPrice" type="number" min={0} step={10000} inputMode="numeric" defaultValue={filters.minPrice} />
@@ -53,7 +55,7 @@ export async function FilterPanel({
           {Object.entries(SORTS).map(([v, l]) => <option key={v} value={v}>{t(l)}</option>)}
         </Field>
         <div className="flex items-center gap-3 sm:col-span-2 sm:justify-end lg:col-span-1">
-          <ButtonLink href={localHref(locale, "/search")} variant="ghost">{t("Tozalash")}</ButtonLink>
+          <ButtonLink href={searchViewHref(locale, searchSchema.parse({}), filters.view)} variant="ghost">{t("Tozalash")}</ButtonLink>
           <Button type="submit">{t("Filtrlarni qoʻllash")}</Button>
         </div>
       </div>

@@ -211,6 +211,7 @@ export const orders: Record<string, string> = {
   "Keyingi sahifada toʻlaysiz. Toʻlashdan oldin siz ham, ijodkor ham shartlarni oʻzgartirishni taklif qilishingiz mumkin.": "Оплата на следующей странице. До оплаты и вы, и креатор можете предложить изменить условия.",
   "Sotib olish": "Купить",
   "Oʻzgartirishni yuborish": "Отправить изменения",
+  "Sharh qoldirish uchun mijoz rejimiga oʻting (Sozlamalar).": "Чтобы оставить отзыв, переключитесь в режим заказчика (Настройки).",
   "Shartlarni oʻzgartirish": "Изменить условия",
   "Yangi shartlar ikkinchi tomon qabul qilgandan keyin kuchga kiradi.": "Новые условия вступают в силу после согласия второй стороны.",
   "Ijodkor shartlarni qabul qilishini kuting": "Дождитесь, пока креатор примет условия",

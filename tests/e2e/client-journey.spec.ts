@@ -9,6 +9,8 @@ test("mijoz Andijondagi mobilografni topadi, buyurtma beradi, kelishadi, toʻlay
 
   // 1. Register as a client
   await page.goto("/register");
+  await page.getByRole("link", { name: /^Mijozman/ }).click();
+  await expect(page).toHaveURL(/\/register\?role=client$/);
   await settled(page);
   await page.getByLabel("Ism-familiya").fill("E2E Client");
   await page.getByLabel("Email").fill(email);

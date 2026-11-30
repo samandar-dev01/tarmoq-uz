@@ -15,7 +15,7 @@ const meaning = (q: string) => {
 const asks = (...concepts: string[]) => ({ concepts: concepts.sort(), words: [], city: null });
 
 describe("what a typed sentence asks for", () => {
-  const wanted = [["photo", "wedding"], ["business", "video"], ["reels"], ["drone"], ["photo", "product"]];
+  const wanted = [["photo", "wedding"], ["editing", "reels"], ["drone"]];
 
   it("understands every example the home page shows, in both languages, with no word left over", () => {
     expect(SEARCH_EXAMPLES).toHaveLength(wanted.length);

@@ -41,14 +41,14 @@ describe("the cached lists hold only values that survive JSON", () => {
     expect(JSON.parse(JSON.stringify(source))).toEqual(source);
   });
 
-  it("the featured list asks for the home page's six creators, best rated first, with no count", async () => {
+  it("the featured list asks for the home page's eight creators, best rated first, with no count", async () => {
     profileFindMany.mockResolvedValue([]);
     await getFeaturedProviders();
-    expect(FEATURED_COUNT).toBe(6);
+    expect(FEATURED_COUNT).toBe(8);
     expect(profileFindMany).toHaveBeenCalledTimes(1);
     const arg = profileFindMany.mock.calls[0]![0];
     expect(arg.take).toBe(FEATURED_COUNT);
-    expect(arg.where).toMatchObject({ status: "APPROVED", user: { isActive: true } });
+    expect(arg.where).toMatchObject({ status: "APPROVED", user: { isActive: true, role: { not: "CLIENT" } } });
     expect(arg.orderBy).toEqual([{ ratingAvg: "desc" }, { ratingCount: "desc" }, { createdAt: "desc" }]);
   });
 });

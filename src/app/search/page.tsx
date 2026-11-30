@@ -7,19 +7,22 @@ import { getLocale } from "@/i18n/server";
 import { plural } from "@/i18n/plural";
 import { canBrowseCreators, getCurrentUser } from "@/lib/auth";
 import { categoryName } from "@/lib/constants";
-import { parseSearch, searchServices } from "@/lib/providers";
+import { parseSearch, searchProviders, searchServices } from "@/lib/providers";
 import { cookies } from "next/headers";
 import { parseSaved, SAVED_COOKIE } from "@/lib/recentPure";
 import { getCategories } from "@/lib/publicCache";
 import { breadcrumbJsonLd, creatorListJsonLd, ogDefaults, pageAlternates, searchIndexing, searchMeta } from "@/lib/seo";
-import { searchCategoryHref, searchPageHref, searchSubHref } from "@/lib/searchLinks";
+import { searchCategoryHref, searchPageHref, searchSubHref, searchViewHref } from "@/lib/searchLinks";
 import { catalogName, findCategory } from "@/lib/catalog";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { FilterPanel } from "@/components/FilterPanel";
+import { ProviderCard } from "@/components/ProviderCard";
+import { RememberSearch } from "@/components/search/RememberSearch";
 import { ServiceCard } from "@/components/ServiceCard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { NavLink } from "@/components/ui/NavLink";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -51,13 +54,20 @@ export default async function SearchPage(props: Props) {
   const t = translator(locale);
   const searchParams = await props.searchParams;
   const filters = parseSearch(searchParams);
-  const [result, categories] = await Promise.all([
-    searchServices(filters),
+  // One search, listed as packages or as the creators themselves.
+  const byCreator = filters.view === "creators";
+  const [packages, people, categories] = await Promise.all([
+    byCreator ? null : searchServices(filters),
+    byCreator ? searchProviders(filters) : null,
     getCategories(),
   ]);
+  const result = (people ?? packages)!;
   const saved = new Set(parseSaved((await cookies()).get(SAVED_COOKIE)?.value));
-  // The creators behind the listed packages, each once, for the structured data.
-  const creators = [...new Map(result.items.map((s) => [s.profile.slug, { slug: s.profile.slug, name: s.profile.user.name }])).values()];
+  // The creators listed, or behind the listed packages, each once, for the structured data.
+  const listed = [...(people?.items.map((p) => ({ slug: p.slug, name: p.user.name })) ?? []), ...(packages?.items.map((s) => ({ slug: s.profile.slug, name: s.profile.user.name })) ?? [])];
+  const creators = [...new Map(listed.map((c) => [c.slug, c])).values()];
+  // Four across when the count divides by four, otherwise three, so the last row is rarely a lone card.
+  const grid = `mt-4 grid gap-5 sm:grid-cols-2 ${result.items.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`;
 
   // Every link goes through localHref (src/lib/searchLinks.ts): on a Russian page a crawler without cookies only meets /ru/... links.
   const pageHref = (page: number) => searchPageHref(locale, filters, page);
@@ -71,9 +81,14 @@ export default async function SearchPage(props: Props) {
     <Container>
       <JsonLd data={breadcrumbJsonLd(crumbs, undefined, locale)} />
       <JsonLd data={creatorListJsonLd(creators, undefined, locale)} />
+      {filters.q && <RememberSearch q={filters.q} city={filters.city} />}
       <h1>{t("Ijodkorlarni toping")}</h1>
       <p className="mt-2 text-ink-soft">{t("Shahar, yoʻnalish va narx boʻyicha saralang.")}</p>
-      <div className="mt-6">
+      <nav aria-label={t("Natijalar turi")} className="mt-6 flex flex-wrap gap-2">
+        <NavLink href={searchViewHref(locale, filters)} variant="tab" active={!byCreator}>{t("Xizmatlar")}</NavLink>
+        <NavLink href={searchViewHref(locale, filters, "creators")} variant="tab" active={byCreator}>{t("Ijodkorlar")}</NavLink>
+      </nav>
+      <div className="mt-4">
         <FilterPanel filters={filters} categories={categories} />
       </div>
       {/* Named like the first pill, not like the select above it: two controls named "Yoʻnalish" cannot be told apart. */}
@@ -94,24 +109,24 @@ export default async function SearchPage(props: Props) {
       )}
 
       <p className="mt-8 font-semibold" aria-live="polite">
-        {t("{count} topildi", { count: plural(locale, result.total, "xizmat", ["услуга", "услуги", "услуг"]) })}
+        {t("{count} topildi", { count: byCreator ? plural(locale, result.total, "ijodkor", ["креатор", "креатора", "креаторов"]) : plural(locale, result.total, "xizmat", ["услуга", "услуги", "услуг"]) })}
       </p>
       {/* Nothing answers all of the sentence: say so, rather than pass these off as what was asked for. */}
-      {result.close && <p className="mt-1 text-ink-soft">{t("Aynan mos xizmat topilmadi. Yaqin natijalarni koʻrsatyapmiz.")}</p>}
+      {result.close && <p className="mt-1 text-ink-soft">{byCreator ? t("Aynan mos ijodkor topilmadi. Yaqin natijalarni koʻrsatyapmiz.") : t("Aynan mos xizmat topilmadi. Yaqin natijalarni koʻrsatyapmiz.")}</p>}
 
       {result.items.length === 0 ? (
         <div className="mt-4">
           <EmptyState
             title={t("Bu filtrlarga mos ijodkor topilmadi")}
             description={t("Narx oraligʻini kengaytiring, boshqa shaharni tanlang yoki qidiruv soʻzini olib tashlang.")}
-            action={<ButtonLink href={localHref(locale, "/search")} variant="secondary">{t("Filtrlarni tozalash")}</ButtonLink>}
+            action={<ButtonLink href={localHref(locale, byCreator ? "/search?view=creators" : "/search")} variant="secondary">{t("Filtrlarni tozalash")}</ButtonLink>}
           />
         </div>
       ) : (
         <>
-          {/* Four across when the count divides by four, otherwise three, so the last row is rarely a lone card. */}
-          <div className={`mt-4 grid gap-5 sm:grid-cols-2 ${result.items.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-            {result.items.map((s) => <ServiceCard key={s.id} s={s} saved={saved.has(s.id)} />)}
+          <div className={grid}>
+            {people?.items.map((p) => <ProviderCard key={p.id} p={p} />)}
+            {packages?.items.map((s) => <ServiceCard key={s.id} s={s} saved={saved.has(s.id)} />)}
           </div>
           {result.pages > 1 && (
             <nav className="mt-10 flex items-center justify-center gap-4" aria-label={t("Sahifalar")}>
