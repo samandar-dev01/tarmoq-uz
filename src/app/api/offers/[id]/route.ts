@@ -6,7 +6,6 @@ import { logAudit } from "@/lib/audit";
 import { notifyOrder, notifyUser } from "@/lib/notifications";
 import { alertCreator } from "@/lib/creatorAlerts";
 import { createAcceptedAgreement } from "@/lib/placeOrder";
-import { holdModes } from "@/lib/accountMode";
 
 type Ctx = { params: Promise<{ id: string }> };
 const schema = z.object({
@@ -41,7 +40,6 @@ export const POST = handle(async (req, ctx: Ctx) => {
     }
     const { service } = offer;
     if (!service.isActive || service.profile.status !== "APPROVED" || !service.profile.user.isActive) throw new HttpError(404, "Bu paket endi mavjud emas.");
-    await holdModes(tx, { clientId: user.id, providerId: offer.providerId });
     const client = await tx.user.findUniqueOrThrow({ where: { id: user.id }, select: { name: true } });
     const order = await tx.order.create({
       data: {

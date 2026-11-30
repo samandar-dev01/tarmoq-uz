@@ -5,7 +5,7 @@ import { tk, translator } from "@/i18n/dictionary";
 import { localHref } from "@/i18n/paths";
 import { getLocale } from "@/i18n/server";
 import { categoryName, CITIES } from "@/lib/constants";
-import { getCategories, getFeaturedProviders } from "@/lib/publicCache";
+import { getCategories, getFeaturedProviders, getFeaturedServices } from "@/lib/publicCache";
 import { cookies } from "next/headers";
 import { Rail } from "@/components/ui/Rail";
 import { parseSaved, parseSeen, SAVED_COOKIE, SEEN_COOKIE } from "@/lib/recentPure";
@@ -17,6 +17,8 @@ import { ProviderCard } from "@/components/ProviderCard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { CategoryShowcase } from "@/components/home/CategoryShowcase";
 import { Hero } from "@/components/home/Hero";
 import { Photo } from "@/components/home/Photo";
 import { JOIN_PHOTO } from "@/lib/homeImages";
@@ -59,13 +61,14 @@ export default async function HomePage() {
   const locale = await getLocale();
   const t = translator(locale);
   // The same for every visitor, so it comes from the short-lived data cache (src/lib/publicCache.ts), not from the database each time.
-  const [pool, categories] = await Promise.all([getFeaturedProviders(), getCategories()]);
+  const [pool, categories, services] = await Promise.all([getFeaturedProviders(), getCategories(), getFeaturedServices()]);
   // The two rows that depend on who is looking are read per visit (never cached).
   const jar = await cookies();
+  const savedIds = new Set(parseSaved(jar.get(SAVED_COOKIE)?.value));
   const [seen, suggested, saved] = await Promise.all([
     recentlySeen(parseSeen(jar.get(SEEN_COOKIE)?.value)),
     viewer?.role === "CLIENT" ? suggestedFor(viewer.id) : [],
-    savedServices(parseSaved(jar.get(SAVED_COOKIE)?.value)),
+    savedServices([...savedIds]),
   ]);
   const personal = [
     { title: t("Yaqinda koʻrganlaringiz"), list: seen },
@@ -75,36 +78,14 @@ export default async function HomePage() {
   const faq = buildFaq(categories.map((c) => categoryName(locale, c)), CITIES, locale);
 
   return (
-    <div className="plain-headings">
+    <>
       <JsonLd data={organizationJsonLd(undefined, locale)} />
       <JsonLd data={websiteJsonLd(undefined, locale)} />
       <JsonLd data={faqJsonLd(faq, locale)} />
-      <Hero locale={locale} />
+      <Hero locale={locale} categories={categories} />
 
-      {/* Real creators, right under the search. With none to show, the section is left out (the invitation to creators
-          is at the foot of the page). */}
-      {pool.length > 0 && (
-        <Container pad="none" className="pt-12 sm:pt-16">
-          <h2 id="recommended">{t("Tavsiya etilgan ijodkorlar")}</h2>
-          <p className="mt-2 max-w-xl text-ink-soft">{t("Portfolio va xizmatlariga qarab ijodkorlarni kashf eting.")}</p>
-          {/* A phone swipes through them, with the next card peeking in; from a tablet up they are a grid. Four across when
-              the count divides by four, otherwise three, so the last row is rarely a lone card. */}
-          <ul data-rail aria-labelledby="recommended" className={`-mx-4 mt-6 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-3 pt-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 ${pool.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
-            {pool.map((p) => (
-              <li key={p.id} className="flex w-[78%] max-w-xs shrink-0 snap-start sm:w-auto sm:max-w-none">
-                <ProviderCard p={p} />
-              </li>
-            ))}
-          </ul>
-          <div className="mt-6 flex justify-center sm:mt-10">
-            <ButtonLink href={localHref(locale, "/search?view=creators")} variant="secondary" size="lg" className="w-full sm:w-auto">{t("Barcha ijodkorlarni koʻrish")}</ButtonLink>
-          </div>
-        </Container>
-      )}
-
-      {/* What this visitor saved, saw or may like. Only for those who have any. */}
       {saved.length > 0 && (
-        <Container pad="none" className="pt-12 sm:pt-16">
+        <Container pad="none" className="pt-12">
           <h2 className="mb-4">{t("Saqlanganlar")}</h2>
           <Rail label={t("Saqlanganlar")} {...rail}>
             {saved.map((s) => (
@@ -115,17 +96,50 @@ export default async function HomePage() {
       )}
 
       {personal.map((row) => (
-        <Container key={row.title} pad="none" className="pt-12 sm:pt-16">
+        <Container key={row.title} pad="none" className="pt-12">
           <h2 className="mb-4">{row.title}</h2>
           <Rail label={row.title} {...rail}>
             {row.list.map((p) => (
-              <li key={p.id} className="flex w-72 shrink-0 snap-start"><ProviderCard p={p} /></li>
+              <li key={p.id} className="flex w-72 shrink-0 snap-start [&>*]:w-full"><ProviderCard p={p} /></li>
             ))}
           </Rail>
         </Container>
       ))}
 
-      <div className="mt-12 sm:mt-20" />
+      <Container pad="none" className="pt-14 sm:pt-20">
+        <h2 className="mb-6">{t("Yoʻnalishlar boʻyicha izlang")}</h2>
+        <CategoryShowcase locale={locale} label={t("Yoʻnalishlar boʻyicha izlang")} />
+      </Container>
+
+      <Container pad="section">
+        <div className="mb-6 flex items-end justify-between gap-4">
+          <h2>{t("Top ijodkorlar")}</h2>
+          <ButtonLink href={localHref(locale, "/search")} variant="link" className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap">{t("Hammasini koʻrish")}</ButtonLink>
+        </div>
+        {pool.length === 0 ? (
+          <EmptyState
+            title={t("Hozircha ijodkorlar yoʻq")}
+            description={t("Tasdiqlangan ijodkorlar tez orada shu yerda paydo boʻladi.")}
+            action={<ButtonLink href="/register?role=provider">{t("Ijodkor boʻlib qoʻshilish")}</ButtonLink>}
+          />
+        ) : (
+          // Four across when the count divides by four, otherwise three, so the last row is never a lone card.
+          <div className={`grid gap-5 sm:grid-cols-2 ${pool.length % 4 === 0 ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+            {pool.map((p) => <ProviderCard key={p.id} p={p} />)}
+          </div>
+        )}
+      </Container>
+
+      {services.length > 0 && (
+        <Container pad="none" className="pb-12">
+          <h2 className="mb-4">{t("Ommabop paketlar")}</h2>
+          <Rail label={t("Ommabop paketlar")} {...rail}>
+            {services.map((s) => (
+              <li key={s.id} className="flex w-72 shrink-0 snap-start"><ServiceCard s={s} saved={savedIds.has(s.id)} /></li>
+            ))}
+          </Rail>
+        </Container>
+      )}
 
       <section className="border-y border-line">
         <Container pad="section">
@@ -185,6 +199,6 @@ export default async function HomePage() {
           </div>
         </div>
       </Container>
-    </div>
+    </>
   );
 }

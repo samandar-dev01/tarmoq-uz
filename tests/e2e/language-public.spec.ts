@@ -90,7 +90,7 @@ test.describe("Russian off (the live site today): the public pages are what they
     // The words themselves are the ones the suite has always looked for.
     const home = await (await request.get("/")).text();
     expect(titleOf(home)).toBe("Tarmoq.uz: Oʻzbekistondagi videograf, fotograf va montajchilar");
-    expect(home).toContain("Ijodingiz uchun kerakli insonni");
+    expect(home).toContain("Ijodingiz uchun kerakli inson");
     expect(jsonLdOf(home).find((b) => b["@type"] === "WebSite")!.inLanguage).toBe("uz");
     expect(JSON.stringify(jsonLdOf(home).find((b) => b["@type"] === "FAQPage"))).not.toContain("inLanguage");
   });
@@ -138,7 +138,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     const expected: Record<string, { title: RegExp | string; h: string[]; uz: string }> = {
       "/ru": {
         title: "Tarmoq.uz: видеографы, фотографы и монтажёры Узбекистана",
-        h: ["Найдите того, кто нужен вашей", "Рекомендуемые креаторы", "Как работает заказ", "Почему Tarmoq.uz?", "Частые вопросы", "Вы креатор? Вас ждут заказы."],
+        h: ["Тот, кто нужен вашей идее, —", "Лучшие креаторы", "Как работает заказ", "Почему Tarmoq.uz?", "Частые вопросы", "Вы креатор? Вас ждут заказы."],
         uz: "/",
       },
       "/ru/search": { title: "Найдите креаторов · Tarmoq.uz", h: ["Найдите креаторов", "Фильтруйте по городу, направлению и цене."], uz: "/search" },
@@ -372,7 +372,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     expect(UZ_APOSTROPHE.test(shown)).toBe(false);
     await page.getByRole("link", { name: "Вернуться на главную" }).click();
     await expect(page).toHaveURL(new RegExp(`^${RU_BASE}/ru$`));
-    await expect(page.getByRole("heading", { level: 1, name: "Найдите того, кто нужен вашей идее." })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Тот, кто нужен вашей идее, — здесь." })).toBeVisible();
     expect(problems).toEqual([]);
   });
 
@@ -441,9 +441,9 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await expect(body.getByText(/^Срок: \d+ дн\.$/).first()).toBeVisible();
     await expect(body.getByText(/^Правок: \d+$/).first()).toBeVisible();
     await expect(body.getByText(/^[\d\s]+сум$/).first()).toBeVisible();
-    // Ordering is for a signed-in client; a visitor is sent to the client sign-up, and that page keeps its one address.
+    // Ordering is for a signed-in client; a visitor is sent to sign in, and that page keeps its one address.
     const order = body.getByRole("link", { name: "Заказать" }).first();
-    expect(await order.getAttribute("href")).toMatch(/^\/register\?role=client&next=/);
+    expect(await order.getAttribute("href")).toMatch(/^\/login\?role=client&next=/);
   });
 
   test("the Russian search works end to end: the filter panel, the pills, the cards, with the stored Uzbek values behind the Russian words", async ({ page }) => {
@@ -499,8 +499,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     const problems = watchConsole(page);
     await page.goto("/ru/search");
     await settled(page);
-    await expect(page.locator("header").getByRole("link", { name: "Услуги" })).toHaveAttribute("aria-current", "page");
-    await expect(page.locator("header").getByRole("link", { name: "Креаторы" })).not.toHaveAttribute("aria-current", /.*/);
+    await expect(page.locator("header").getByRole("link", { name: "Креаторы" })).toHaveAttribute("aria-current", "page");
     expect(problems).toEqual([]);
   });
 

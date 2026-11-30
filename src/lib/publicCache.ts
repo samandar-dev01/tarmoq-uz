@@ -16,12 +16,12 @@
 // If the SHAPE of a cached value ever changes, bump the `-v1` in its key: cached entries survive a redeploy.
 import { revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "./db";
-import { featuredProviders, listedWhere } from "./providers";
+import { featuredProviders, SERVICE_SELECT } from "./providers";
 
 const TAG = "public-listing";
 
-/** Home page: how many creators it recommends (two rows of four on a wide screen). */
-export const FEATURED_COUNT = 8;
+/** Home page: how many creators the feed shows. */
+export const FEATURED_COUNT = 6;
 
 /** The category list (rarely changes): home page, search page. */
 export const getCategories = unstable_cache(
@@ -30,10 +30,23 @@ export const getCategories = unstable_cache(
   { revalidate: 3600, tags: [TAG] },
 );
 
-/** The best-rated creators, in card shape, for the home page. */
+/** The best-rated creators, in card shape, for the home page feed. */
 export const getFeaturedProviders = unstable_cache(
   () => featuredProviders(FEATURED_COUNT),
-  ["public-featured-v5"],
+  ["public-featured-v4"],
+  { revalidate: 60, tags: [TAG] },
+);
+
+/** The home page's row of packages: from the best-rated creators first. */
+export const getFeaturedServices = unstable_cache(
+  () =>
+    prisma.service.findMany({
+      where: { isActive: true, profile: { status: "APPROVED", user: { isActive: true } } },
+      orderBy: [{ profile: { ratingAvg: "desc" } }, { profile: { ratingCount: "desc" } }, { id: "asc" }],
+      take: 12,
+      select: SERVICE_SELECT,
+    }),
+  ["public-services-v2"],
   { revalidate: 60, tags: [TAG] },
 );
 
@@ -42,9 +55,9 @@ export const getSitemapSource = unstable_cache(
   async () => {
     const [categories, creators] = await Promise.all([
       prisma.category.findMany({ orderBy: { name: "asc" }, select: { slug: true } }),
-      // The same rule as the public list.
+      // The same rule as the public list: approved profiles of active accounts only.
       prisma.providerProfile.findMany({
-        where: listedWhere(),
+        where: { status: "APPROVED", user: { isActive: true } },
         orderBy: { updatedAt: "desc" },
         take: 5000,
         select: { slug: true, updatedAt: true },
@@ -62,7 +75,7 @@ export const getLlmsSource = unstable_cache(
     const [categories, creators] = await Promise.all([
       prisma.category.findMany({ orderBy: { name: "asc" }, select: { slug: true, name: true } }),
       prisma.providerProfile.findMany({
-        where: listedWhere(),
+        where: { status: "APPROVED", user: { isActive: true } },
         orderBy: [{ ratingAvg: "desc" }, { ratingCount: "desc" }, { createdAt: "desc" }],
         take: creatorLimit,
         select: { slug: true, headline: true, city: true, user: { select: { name: true } } },

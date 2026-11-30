@@ -15,29 +15,26 @@ export const ROLE_LABEL: Record<AppRole, string> = { CLIENT: tk("Mijoz"), PROVID
 /**
  * Help is the support team's Telegram: one press opens it in a new tab. Not a `NavEntry`: it is an outside address with no
  * language prefix, so whoever draws it writes `t(HELP.label)` and opens `HELP.href` with `target="_blank" rel="noopener noreferrer"`.
- * It sits in the phone menu (visitors), the account menu (everyone signed in but an admin) and the footer.
+ * It sits in the header (visitors), the account menu (everyone signed in but an admin) and the footer.
  */
 export const HELP = { href: "https://t.me/justuzbe", label: tk("Yordam") } as const;
 
-const SERVICES: NavEntry = { href: "/search", label: tk("Xizmatlar") };
-const CREATORS: NavEntry = { href: "/search?view=creators", label: tk("Ijodkorlar") };
+const CREATORS: NavEntry = { href: "/search", label: tk("Ijodkorlar") };
 const MESSAGES: NavEntry = { href: "/messages", label: tk("Xabarlar") };
 const cabinet = (role: AppRole): NavEntry => ({ href: ROLE_HOME[role], label: role === "ADMIN" ? tk("Admin") : tk("Kabinet") });
-/** The two ways to look around (packages, creators), for those who may. */
-const browse = (viewer: Viewer): NavEntry[] => (canBrowseCreators(viewer) ? [SERVICES, CREATORS] : []);
 
 /**
- * The plain links in the header on a wide screen. A visitor has the packages and the creators (signing in and joining are
- * not in this list); a signed-in person has the same shortcuts the account menu holds: those two when they may see them,
- * and messages (an admin has no inbox).
+ * The plain links in the header on a wide screen. A visitor has the creator list (the sign-in buttons are not in this list);
+ * a signed-in person has the same two shortcuts the account menu holds: the creator list when they may see it, and messages
+ * (an admin has no inbox).
  */
 export function headerLinks(viewer: Viewer): NavEntry[] {
-  return [...browse(viewer), ...(viewer && viewer.role !== "ADMIN" ? [MESSAGES] : [])];
+  return [...(canBrowseCreators(viewer) ? [CREATORS] : []), ...(viewer && viewer.role !== "ADMIN" ? [MESSAGES] : [])];
 }
 
-/** The destinations in the account menu, in reading order: the cabinet first, then messages, then packages and creators. */
+/** The destinations in the account menu, in reading order: the cabinet first, then messages, then the creator list. */
 export function accountMenuLinks(viewer: { role: AppRole }): NavEntry[] {
-  return [cabinet(viewer.role), ...(viewer.role !== "ADMIN" ? [MESSAGES] : []), ...browse(viewer)];
+  return [cabinet(viewer.role), ...(viewer.role !== "ADMIN" ? [MESSAGES] : []), ...(canBrowseCreators(viewer) ? [CREATORS] : [])];
 }
 
 /**
@@ -46,8 +43,8 @@ export function accountMenuLinks(viewer: { role: AppRole }): NavEntry[] {
  */
 export function footerLinks(viewer: Viewer): NavEntry[] {
   if (!viewer) {
-    return [...browse(viewer), { href: "/register?role=provider", label: tk("Ijodkor boʻlib qoʻshilish") }, { href: "/register?role=client", label: tk("Buyurtma bermoqchiman") }];
+    return [CREATORS, { href: "/register?role=provider", label: tk("Ijodkor boʻlib qoʻshilish") }, { href: "/register?role=client", label: tk("Buyurtma bermoqchiman") }];
   }
   if (viewer.role === "ADMIN") return [cabinet("ADMIN")];
-  return [...browse(viewer), cabinet(viewer.role), MESSAGES];
+  return [...(canBrowseCreators(viewer) ? [CREATORS] : []), cabinet(viewer.role), MESSAGES];
 }

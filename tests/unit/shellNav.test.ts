@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCurrentLink, isCurrentPath } from "@/lib/currentPath";
+import { isCurrentPath } from "@/lib/currentPath";
 import { accountMenuLinks, footerLinks, headerLinks, ROLE_LABEL } from "@/lib/shellNav";
 import type { AppRole } from "@/lib/token";
 
@@ -11,12 +11,11 @@ const CREATOR = { role: "PROVIDER" as const };
 const ADMIN = { role: "ADMIN" as const };
 
 describe("the account menu", () => {
-  it("gives a client the cabinet, messages, the packages and the creators, each to its own place", () => {
+  it("gives a client the cabinet, messages and the creator list, each to its own place", () => {
     expect(accountMenuLinks(CLIENT)).toEqual([
       { href: "/dashboard/client", label: "Kabinet" },
       { href: "/messages", label: "Xabarlar" },
-      { href: "/search", label: "Xizmatlar" },
-      { href: "/search?view=creators", label: "Ijodkorlar" },
+      { href: "/search", label: "Ijodkorlar" },
     ]);
   });
 
@@ -27,49 +26,44 @@ describe("the account menu", () => {
     ]);
   });
 
-  it("gives an admin the admin area, the packages and the creators, and no messages", () => {
+  it("gives an admin the admin area and the creator list, and no messages", () => {
     expect(accountMenuLinks(ADMIN)).toEqual([
       { href: "/admin", label: "Admin" },
-      { href: "/search", label: "Xizmatlar" },
-      { href: "/search?view=creators", label: "Ijodkorlar" },
+      { href: "/search", label: "Ijodkorlar" },
     ]);
   });
 });
 
 describe("the header's plain links", () => {
-  it("lets a visitor see the packages and the creators only (signing in and joining are written by the header)", () => {
-    expect(headerLinks(null)).toEqual([
-      { href: "/search", label: "Xizmatlar" },
-      { href: "/search?view=creators", label: "Ijodkorlar" },
-    ]);
+  it("lets a visitor see the creator list only (the sign-in buttons are written by the header)", () => {
+    expect(headerLinks(null)).toEqual([{ href: "/search", label: "Ijodkorlar" }]);
   });
 
-  it("is both and messages for a client, messages only for a creator, both for an admin", () => {
-    expect(labels(headerLinks(CLIENT))).toEqual(["Xizmatlar", "Ijodkorlar", "Xabarlar"]);
+  it("is the creator list and messages for a client, messages only for a creator, the creator list only for an admin", () => {
+    expect(labels(headerLinks(CLIENT))).toEqual(["Ijodkorlar", "Xabarlar"]);
     expect(labels(headerLinks(CREATOR))).toEqual(["Xabarlar"]);
-    expect(labels(headerLinks(ADMIN))).toEqual(["Xizmatlar", "Ijodkorlar"]);
+    expect(labels(headerLinks(ADMIN))).toEqual(["Ijodkorlar"]);
   });
 
   it("never links the creator list to a creator, or messages to an admin or a visitor, anywhere in the shell", () => {
     const everywhere = (v: { role: AppRole } | null) => [...headerLinks(v), ...footerLinks(v), ...(v ? accountMenuLinks(v) : [])].map((l) => l.href);
-    expect(everywhere(CREATOR).filter((href) => href.startsWith("/search"))).toEqual([]);
+    expect(everywhere(CREATOR)).not.toContain("/search");
     expect(everywhere(ADMIN)).not.toContain("/messages");
     expect(everywhere(null)).not.toContain("/messages");
   });
 });
 
 describe("the footer", () => {
-  it("offers a visitor the two ways to look and the two ways to join", () => {
+  it("keeps today's three links for a visitor, in today's order", () => {
     expect(footerLinks(null)).toEqual([
-      { href: "/search", label: "Xizmatlar" },
-      { href: "/search?view=creators", label: "Ijodkorlar" },
+      { href: "/search", label: "Ijodkorlar" },
       { href: "/register?role=provider", label: "Ijodkor boʻlib qoʻshilish" },
       { href: "/register?role=client", label: "Buyurtma bermoqchiman" },
     ]);
   });
 
-  it("gives a client Xizmatlar, Ijodkorlar, Kabinet and Xabarlar", () => {
-    expect(labels(footerLinks(CLIENT))).toEqual(["Xizmatlar", "Ijodkorlar", "Kabinet", "Xabarlar"]);
+  it("gives a client Ijodkorlar, Kabinet and Xabarlar", () => {
+    expect(labels(footerLinks(CLIENT))).toEqual(["Ijodkorlar", "Kabinet", "Xabarlar"]);
   });
 
   it("gives a creator Kabinet and Xabarlar", () => {
@@ -90,17 +84,6 @@ describe("the footer", () => {
 describe("the role in words", () => {
   it("says it the way the sign-in tabs do", () => {
     expect(ROLE_LABEL).toEqual({ CLIENT: "Mijoz", PROVIDER: "Ijodkor", ADMIN: "Admin" });
-  });
-});
-
-describe("isCurrentLink", () => {
-  it("marks the packages or the creators by the view, in either language, and other links by their path", () => {
-    expect(isCurrentLink("/search", null, "/search")).toBe(true);
-    expect(isCurrentLink("/search", "creators", "/search")).toBe(false);
-    expect(isCurrentLink("/search", "creators", "/search?view=creators")).toBe(true);
-    expect(isCurrentLink("/ru/search", null, "/ru/search")).toBe(true);
-    expect(isCurrentLink("/", null, "/search")).toBe(false);
-    expect(isCurrentLink("/messages/abc", null, "/messages")).toBe(true);
   });
 });
 

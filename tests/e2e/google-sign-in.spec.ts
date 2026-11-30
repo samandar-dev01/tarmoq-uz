@@ -45,11 +45,14 @@ test.describe("with the Google keys", () => {
     await expect(page.getByRole("link", { name: BUTTON })).toHaveAttribute("href", "/api/auth/google/start?role=client&next=%2Fsearch");
   });
 
-  test("on the sign-up page the way of using the site chosen decides what Google makes", async ({ page }) => {
-    for (const choice of ["client", "provider"]) {
-      await page.goto(`/register?role=${choice}`);
-      await expect(page.getByRole("link", { name: BUTTON }), choice).toHaveAttribute("href", `/api/auth/google/start?role=${choice}`);
-    }
+  test("on the sign-up page the account type chosen decides what Google makes", async ({ page }) => {
+    await page.goto("/register?role=client");
+    const button = page.getByRole("link", { name: BUTTON });
+    await expect(button).toHaveAttribute("href", "/api/auth/google/start?role=client");
+    await page.getByRole("radio", { name: /Ijodkorman/ }).click();
+    await expect(button).toHaveAttribute("href", "/api/auth/google/start?role=provider");
+    await page.getByRole("radio", { name: /Buyurtma bermoqchiman/ }).click();
+    await expect(button).toHaveAttribute("href", "/api/auth/google/start?role=client");
   });
 
   test("the admin door has no Google button, and its start address refuses", async ({ page, request }) => {

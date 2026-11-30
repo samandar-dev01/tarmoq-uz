@@ -53,14 +53,3 @@ export function searchSubHref(locale: Locale, filters: SearchFilters, sub?: stri
   const query = qs.toString();
   return localHref(locale, query ? `/search?${query}` : "/search");
 }
-
-/** The other view of the same search (packages, or creators): every filter stays, the page number starts over. */
-export function searchViewHref(locale: Locale, filters: SearchFilters, view?: SearchFilters["view"]): string {
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(filters)) {
-    if (v !== undefined && v !== "" && k !== "page" && k !== "view") qs.set(k, String(v));
-  }
-  if (view) qs.set("view", view);
-  const query = qs.toString();
-  return localHref(locale, query ? `/search?${query}` : "/search");
-}

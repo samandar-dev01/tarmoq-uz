@@ -3,8 +3,7 @@ import { PHONE_PATTERN } from "./validators";
 
 // What the settings page may send. The rules for the name, phone, email and password are the ones sign-up uses
 // (src/lib/validators.ts); the extra messages here are for the cases sign-up leaves to the browser's own limits.
-// Nothing here ever takes a role, an active flag or an id from the client (switching between client and creator has its
-// own route with its own rules, src/lib/accountMode.ts).
+// Nothing here ever takes a role, an active flag or an id from the client.
 
 const name = z.string().trim().min(2, "Ism-familiyangizni kiriting").max(80, "Ism 80 ta belgidan oshmasin");
 const email = z.string().trim().toLowerCase().email("Email manzilini toʻgʻri kiriting");

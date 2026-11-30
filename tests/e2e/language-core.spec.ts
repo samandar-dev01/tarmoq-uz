@@ -103,13 +103,13 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
       expect(htmlTag(html), path).toContain('lang="ru"');
       const header = headerOf(html);
       expect(header, path).toContain('href="/ru"'); // the logo
-      expect(header, path).toMatch(/href="\/ru\/search"[^>]*>Услуги</);
-      expect(header, path).toMatch(/href="\/ru\/search\?view=creators"[^>]*>Креаторы</);
-      expect(header, path).toMatch(/href="\/login\?role=client"[^>]*>Войти</);
+      expect(header, path).toMatch(/href="\/ru\/search"[^>]*>Креаторы</);
+      expect(header, path).toContain("Войти как заказчик");
+      expect(header, path).toContain("Войти как креатор");
       expect(header, path).toMatch(new RegExp(`<button type="button" aria-label="${RU_NAME}"[^>]*>UZ</button>`));
       expect(header, path).not.toMatch(/href="\/search"/);
       const footer = footerOf(html);
-      expect(footer, path).toMatch(/href="\/ru\/search\?view=creators"[^>]*>Креаторы</);
+      expect(footer, path).toMatch(/href="\/ru\/search"[^>]*>Креаторы</);
       expect(footer, path).toContain("Стать креатором");
       expect(footer, path).toContain("Креаторы Узбекистана в одной сети");
       // Private pages keep their one address.
@@ -204,7 +204,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     // The other sign-up page, then signing in: the choice follows.
     await page.getByRole("link", { name: "Зарегистрируйтесь" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Создайте аккаунт" })).toBeVisible();
-    await expect(page.locator("form").getByText("Я заказчик", { exact: true })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Хочу заказать/ })).toBeVisible();
     await expect(page.getByRole("button", { name: "Зарегистрироваться" })).toBeVisible();
     await page.getByRole("link", { name: "Войдите" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Войти как заказчик" })).toBeVisible();
@@ -217,10 +217,10 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
 
     const menu = page.locator("header").getByRole("button", { name: "Меню аккаунта: Demo Mijoz" });
     await menu.click();
-    await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText(["Кабинет", "Сообщения", "Услуги", "Креаторы", "Уведомления", "Настройки", "Помощь", "Выйти"]);
+    await expect(page.getByRole("menu").getByRole("menuitem")).toHaveText(["Кабинет", "Сообщения", "Креаторы", "Уведомления", "Настройки", "Помощь", "Выйти"]);
     await expect(page.getByRole("menu").locator("..").getByText("Заказчик", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator("footer").getByRole("navigation", { name: "Нижнее меню" }).getByRole("link")).toHaveText(["Услуги", "Креаторы", "Кабинет", "Сообщения", "Помощь"]);
+    await expect(page.locator("footer").getByRole("navigation", { name: "Нижнее меню" }).getByRole("link")).toHaveText(["Креаторы", "Кабинет", "Сообщения", "Помощь"]);
     expect(problems).toEqual([]);
   });
 
@@ -232,7 +232,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await settled(page);
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     expect((await context.cookies()).find((c) => c.name === "lang")?.value).toBe("ru");
-    await expect(page.locator("header").getByRole("link", { name: "Креаторы" })).toHaveAttribute("href", "/ru/search?view=creators");
+    await expect(page.locator("header").getByRole("link", { name: "Креаторы" })).toHaveAttribute("href", "/ru/search");
     // The cookie is the truth for people: the unprefixed address is Russian for them too, and the button still leads to Uzbek.
     await page.goto("/search");
     await settled(page);
@@ -251,7 +251,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "uz");
   });
 
-  test("the button is 44 px, sits beside the theme button (both in the menu on a phone), works from the keyboard, and Russian does not overflow a phone", async ({ page }) => {
+  test("the button is 44 px, sits beside the theme button at every width, works from the keyboard, and Russian does not overflow a phone", async ({ page }) => {
     for (const width of [1280, 390, 360]) {
       await page.setViewportSize({ width, height: 800 });
       for (const lang of ["uz", "ru"]) {
@@ -260,20 +260,6 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
           await page.goto(path);
           await settled(page);
           const where = `${path} ${lang} ${width}px`;
-          // On a phone a visitor's two buttons are rows of the menu.
-          if (width < 768) {
-            await page.getByRole("button", { name: /^(Menyu|Меню)$/ }).click();
-            const menu = page.getByRole("dialog", { name: /^(Menyu|Меню)$/ });
-            await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || (a.effect as KeyframeEffect).getTiming().iterations !== 1));
-            for (const button of [menu.getByRole("button", { name: /^(Tilni almashtirish|Сменить язык): / }), menu.getByRole("button", { name: /rejimga oʻtish$|тему$/ })]) {
-              const box = (await button.boundingBox())!;
-              expect(box.width, where).toBeGreaterThanOrEqual(44);
-              expect(box.height, where).toBeGreaterThanOrEqual(44);
-              expect(box.x + box.width, where).toBeLessThanOrEqual(width);
-            }
-            expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(width);
-            continue;
-          }
           const box = (await langToggle(page).boundingBox())!;
           expect(box.width, where).toBeGreaterThanOrEqual(44);
           expect(box.height, where).toBeGreaterThanOrEqual(44);
