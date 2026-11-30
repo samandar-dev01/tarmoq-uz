@@ -5,18 +5,19 @@ import { settled } from "./helpers";
 // (src/lib/searchWords.ts). Only the demo creators' packages are relied on: other specs add their own beside them.
 
 const CLOSE = "Aynan mos xizmat topilmadi. Yaqin natijalarni koʻrsatyapmiz.";
-const field = (page: Page) => page.getByRole("combobox", { name: "Sizga nima kerak?" });
-const button = (page: Page) => page.getByRole("button", { name: "Qidirish", exact: true });
+const field = (page: Page) => page.getByRole("searchbox", { name: "Sizga nima kerak?" });
+const screenField = (page: Page) => page.getByRole("dialog", { name: "Qidiruv" }).getByRole("combobox", { name: "Sizga nima kerak?" });
 
 async function searchFromHome(page: Page, words: string) {
   await page.goto("/");
   await settled(page);
-  await field(page).fill(words);
-  await button(page).click();
+  await field(page).click();
+  await screenField(page).fill(words);
+  await screenField(page).press("Enter");
   await expect(page).toHaveURL(/\/search\?q=/);
 }
 
-test("the home page's example sentences find the packages they ask for", async ({ page }) => {
+test("a typed sentence finds the packages it asks for", async ({ page }) => {
   await searchFromHome(page, "Kafem uchun kreativ video…");
   await expect(page.getByText("Kafe va restoran paketi")).toBeVisible();
 
@@ -39,20 +40,4 @@ test("words that ask for nothing known find nothing, and the chosen city always 
   // Madina works in Andijon: her café package is not offered to someone who chose another city.
   await page.goto("/search?q=" + encodeURIComponent("Kafem uchun kreativ video") + "&city=Termiz");
   await expect(page.getByText("Kafe va restoran paketi")).toHaveCount(0);
-});
-
-test("on a wide screen the suggestions leave the city and the search button free", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/");
-  await settled(page);
-  await field(page).click();
-  await field(page).pressSequentially("Jasur");
-  await expect(page.getByRole("option").first()).toBeVisible();
-  for (const control of [button(page), page.getByRole("combobox", { name: "Shahar" })]) {
-    const box = (await control.boundingBox())!;
-    const covered = await page.evaluate(([x, y]) => !!document.elementFromPoint(x!, y!)?.closest('[role="listbox"]'), [box.x + box.width / 2, box.y + box.height / 2]);
-    expect(covered).toBe(false);
-  }
-  await button(page).click();
-  await expect(page).toHaveURL(/\/search\?q=Jasur/);
 });

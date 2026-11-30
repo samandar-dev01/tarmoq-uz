@@ -202,8 +202,7 @@ test.describe("readable text, measured in the page", () => {
         of(document.querySelector("h1"), "headline"),
         of(document.querySelector("main p"), "intro text"),
         of(document.querySelector("form button[type=submit]"), "primary button"),
-        of(document.querySelector('header a[href^="/login?role=provider"]'), "header primary button"),
-        of(document.querySelector('header a[href^="/login?role=client"]'), "header secondary button"),
+        of(document.querySelector('header a[href^="/login?role="]'), "header sign-in link"),
         of(document.querySelector("footer p"), "footer text"),
       ];
     });
@@ -216,7 +215,7 @@ test.describe("readable text, measured in the page", () => {
       await settled(page);
       expect(await themeOf(page)).toBe(theme);
       const results = await measure(page);
-      expect(results.length).toBeGreaterThan(5);
+      expect(results.length).toBeGreaterThanOrEqual(5);
       for (const r of results) expect(r.ratio, `${theme}: ${r.label}`).toBeGreaterThanOrEqual(4.5);
     });
   }
@@ -287,38 +286,28 @@ test.describe("signed in", () => {
 test.describe("on a phone (390 px wide)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("the toggle is visible next to Menyu, not inside it, and works for signed-out and signed-in visitors (next to the account menu once signed in)", async ({ page, context }) => {
+  test("a visitor's button is in the menu; a signed-in person's is beside the account menu", async ({ page, context }) => {
     await page.goto("/");
     await settled(page);
-    const menu = page.locator("header summary", { hasText: "Menyu" });
-    await expect(menu).toBeVisible();
-    await expect(toggle(page)).toBeVisible();
-    // It is not in the folded menu: it is outside the <details>.
-    expect(await toggle(page).evaluate((el) => !!el.closest("details"))).toBe(false);
-
+    await expect(toggle(page)).toHaveCount(0); // the bar holds the name and the menu button only
+    await page.getByRole("button", { name: "Menyu", exact: true }).tap();
+    await expect(toggle(page)).toHaveCount(1);
     const t = (await toggle(page).boundingBox())!;
-    const m = (await menu.boundingBox())!;
     expect(t.width).toBeGreaterThanOrEqual(44);
     expect(t.height).toBeGreaterThanOrEqual(44);
-    expect(t.x + t.width).toBeLessThanOrEqual(m.x); // to the left of Menyu...
-    expect(m.x - (t.x + t.width)).toBeLessThanOrEqual(16); // ...right next to it
-    expect(Math.abs(t.y + t.height / 2 - (m.y + m.height / 2))).toBeLessThanOrEqual(2); // on the same line
-    expect(m.x + m.width).toBeLessThanOrEqual(390);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); // no sideways scroll
-
     await toggle(page).tap();
     await expect.poll(() => themeOf(page)).toBe("dark");
     expect((await themeCookie(context))?.value).toBe("dark");
+    await expect(page.getByRole("button", { name: TO_LIGHT })).toBeVisible();
 
-    // Signed in on the phone: the choice is still dark and the button is still there.
+    // Signed in on the phone: the choice is still dark and the button is in the bar.
     await login(page, "client@demo.test");
     await settled(page);
     expect(await themeOf(page)).toBe("dark");
     await expect(toggle(page)).toBeVisible();
-    // A signed-in phone has the account menu where signed-out visitors have Menyu, and the scheme button is still beside it.
     const account = page.getByRole("button", { name: /^Hisob menyusi/ });
     await expect(account).toBeVisible();
-    await expect(menu).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Menyu", exact: true })).toHaveCount(0);
     const scheme = (await toggle(page).boundingBox())!;
     expect(scheme.x + scheme.width).toBeLessThanOrEqual((await account.boundingBox())!.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

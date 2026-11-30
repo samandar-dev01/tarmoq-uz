@@ -4,9 +4,10 @@ import { usePathname } from "next/navigation";
 
 export type BarCategory = { name: string; href: string; items: { name: string; href: string }[] };
 
-// The public pages that browse creators. The Russian address of a page is the same page (src/proxy.ts shows it at `/ru`),
-// so both forms are matched and the server and the browser always agree.
-const BROWSE = /^(\/ru)?(\/|\/search|\/providers\/[^/]+)?$/;
+// The search and creator pages. Not the home page: its one way to search is the form there, and its directions are
+// further down it. The Russian address of a page is the same page (src/proxy.ts shows it at `/ru`), so both forms are
+// matched and the server and the browser always agree.
+const BROWSE = /^(\/ru)?\/(search|providers\/[^/]+)$/;
 
 // A press must close the panel: it is shown while the pointer is over it or the focus is inside it.
 const letGo = () => (document.activeElement as HTMLElement | null)?.blur();

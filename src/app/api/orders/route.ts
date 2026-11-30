@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { HttpError, clientIp, handle, ok, readJson } from "@/lib/http";
 import { createAcceptedAgreement } from "@/lib/placeOrder";
+import { holdModes } from "@/lib/accountMode";
 import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
 import { parseAnswers } from "@/lib/serviceDetails";
@@ -40,9 +41,9 @@ export const POST = handle(async (req) => {
 
   const service = await prisma.service.findUnique({
     where: { id: input.serviceId },
-    include: { profile: { include: { user: { select: { isActive: true } } } } },
+    include: { profile: { include: { user: { select: { isActive: true, role: true } } } } },
   });
-  if (!service || !service.isActive || service.profile.status !== "APPROVED" || !service.profile.user.isActive) {
+  if (!service || !service.isActive || service.profile.status !== "APPROVED" || !service.profile.user.isActive || service.profile.user.role === "CLIENT") {
     throw new HttpError(404, "Bu paket endi mavjud emas.");
   }
   const { seen } = input;
@@ -58,6 +59,8 @@ export const POST = handle(async (req) => {
   const ip = clientIp(req);
 
   const order = await prisma.$transaction(async (tx) => {
+    // Either of the two may be switching sides this very moment.
+    await holdModes(tx, { clientId: user.id, providerId: service.profile.userId });
     const created = await tx.order.create({
       data: {
         clientId: user.id,

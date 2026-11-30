@@ -15,8 +15,9 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Area | Where | Notes |
 |---|---|---|
 | Auth (register, login, logout, roles) | `src/lib/auth.ts`, `src/app/api/auth/*` | bcrypt, signed httpOnly cookie, role re-checked against the DB on every API call |
-| Homepage | `src/app/page.tsx`, `src/components/home` | Hero search with rotating examples beside a photo collage, the directions as photographs, top creators with a preview of their portfolio. The photographs are stock pictures (not creators' work) in `public/images/home`, listed with their sources in `src/lib/homeImages.ts` |
-| Search and filters | `src/app/search`, `src/lib/providers.ts` | keyword, city, category, price range, sort, pagination, URL-shareable |
+| Joining and account type | `src/app/(auth)/register`, `src/lib/accountMode.ts`, `/api/account/mode` | joining first asks client or creator; one account switches between client and creator in Settings, only while the side it leaves has no unfinished orders |
+| Homepage | `src/app/page.tsx`, `src/components/home`, `src/components/search` | One search (pressing it opens a full-screen search with recent and popular searches and suggestions; recent ones stay in the visitor's browser), then recommended creators, how ordering works and the FAQ. The one photograph is stock (not a creator's work) in `public/images/home`, listed with its source in `src/lib/homeImages.ts` |
+| Search and filters | `src/app/search`, `src/lib/providers.ts` | packages or creators (`?view=creators`), keyword, city, category, price range, sort, pagination, URL-shareable |
 | Provider profiles | `src/app/providers/[slug]` | packages, portfolio, reviews, order button |
 | Profile wizard | `src/components/wizard`, `src/app/api/profile` | 5 steps, server-validated, submit for admin review |
 | Orders and agreements | `src/app/api/orders/*`, `src/lib/agreements.ts` | versioned terms, SHA-256 hash, acceptance time + IP recorded |

@@ -26,6 +26,7 @@
     --glow-warm: 0.07; /* the page's top-left glow */
     --glow-cool: 0.12; /* and its top-right one */
     --c-focus: 96 165 250; /* keyboard focus ring #60A5FA */
+    --c-hero: 14 20 33; /* the ground behind the home page's search */
     --c-star: 245 158 11; /* a filled rating star (= saffron here) */
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     /* For the accents, `-dark` and `-deep` are the readable shade for text and icons on a tint, and `-tint` is the quiet fill:
@@ -73,6 +74,7 @@
     --glow-warm: 0;
     --glow-cool: 0;
     --c-focus: 29 78 216; /* #1D4ED8 */
+    --c-hero: 248 247 244; /* a warm off-white */
     --c-star: 204 107 4; /* burnt amber, 3:1 on paper and on white */
     --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2362646A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --c-cobalt-dark: 30 64 175; /* #1E40AF */
@@ -156,6 +158,21 @@
 }
 
 @layer components {
+  /* The home page's top: a warm off-white with a soft blue wash on one side and an amber one on the other. */
+  .hero-ground {
+    background-color: rgb(var(--c-hero));
+    background-image: radial-gradient(38rem 20rem at 6% 0%, rgb(var(--c-cobalt) / 0.1), transparent 70%),
+      radial-gradient(34rem 20rem at 96% 100%, rgb(var(--c-saffron) / 0.13), transparent 70%);
+  }
+  /* A thin band in the site's colours, each running softly into the next, as dyed threads do in atlas silk. */
+  .atlas-band {
+    background: repeating-linear-gradient(90deg, rgb(var(--c-cobalt)) 0 40px, rgb(var(--c-turquoise)) 56px 64px, rgb(var(--c-saffron)) 78px 92px, rgb(var(--c-pomegranate)) 102px 106px, rgb(var(--c-saffron)) 116px 128px, rgb(var(--c-turquoise)) 142px 150px, rgb(var(--c-cobalt)) 166px);
+    opacity: 0.7;
+  }
+  /* The home page and the first step of joining set their headings in the reading face: plainer than the display one. */
+  .plain-headings h2 {
+    @apply font-sans font-extrabold tracking-tight;
+  }
   /* Feathered, slightly slipping colour edges: the look of ikat weaving. Used only on creator art. */
   .ikat {
     filter: url(#ikat);

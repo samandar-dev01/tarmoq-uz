@@ -73,6 +73,8 @@ vi.mock("@/lib/db", () => {
     providerProfile: { updateMany: changed },
     conversation: { create: async () => ({ id: "c1" }) },
     message: { create: async () => ({}) },
+    // The lock on the two accounts of a new order (src/lib/accountMode.ts): both are on the right side.
+    $queryRaw: async () => [{}],
     $transaction: async (work: any) => {
       run.committed = false;
       const result = await work(prisma);

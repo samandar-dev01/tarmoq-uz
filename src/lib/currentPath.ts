@@ -11,3 +11,13 @@ export function isCurrentPath(pathname: string, href: string, exact = false): bo
   const here = stripLocalePrefix(pathname);
   return exact ? here === path : here === path || here.startsWith(`${path}/`);
 }
+
+/**
+ * `isCurrentPath` for the shell's links, two of which lead to the same page seen two ways: the search page lists
+ * packages, or, with `?view=creators`, the creators. `view` is the page's own `view` parameter.
+ */
+export function isCurrentLink(pathname: string, view: string | null | undefined, href: string): boolean {
+  const [path, query] = href.split("?");
+  if (stripLocalePrefix(path!) !== "/search") return isCurrentPath(pathname, href);
+  return stripLocalePrefix(pathname) === "/search" && (new URLSearchParams(query).get("view") ?? "") === (view ?? "");
+}

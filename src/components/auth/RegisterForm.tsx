@@ -9,22 +9,21 @@ import { Field } from "@/components/ui/Field";
 import { useHydrated } from "@/components/ui/useHydrated";
 import { useT } from "@/i18n/client";
 import { tk } from "@/i18n/dictionary";
-import { authHref, type EntryRole } from "@/lib/authRole";
+import { authHref, joinHref, type EntryRole } from "@/lib/authRole";
 
-type Role = "CLIENT" | "PROVIDER";
-
-const ROLES: { value: Role; title: string; hint: string }[] = [
-  { value: "CLIENT", title: tk("Buyurtma bermoqchiman"), hint: tk("Ijodkor topib, video buyurtma qilaman") },
-  { value: "PROVIDER", title: tk("Ijodkorman"), hint: tk("Xizmatlarimni taklif qilaman") },
-];
+// What the form says back about the choice made on the screen before it.
+const CHOSEN: Record<EntryRole, { title: string; hint: string }> = {
+  client: { title: tk("Mijozman"), hint: tk("Ijodkor topib, xizmat buyurtma qilaman.") },
+  provider: { title: tk("Ijodkorman"), hint: tk("Xizmatlarimni taklif qilaman.") },
+};
 
 // `googleEnabled` is false until the owner has set the Google keys, so no button shows that could not work.
-// `clientOnly` takes the choice of account type away (the person is on the way to order a package).
-export function RegisterForm({ initialRole, next, clientOnly = false, googleEnabled = false }: { initialRole: EntryRole; next: string | null; clientOnly?: boolean; googleEnabled?: boolean }) {
+// `clientOnly` leaves the account type unsaid and unchangeable (the person is on the way to order a package).
+export function RegisterForm({ choice, next, clientOnly = false, googleEnabled = false }: { choice: EntryRole; next: string | null; clientOnly?: boolean; googleEnabled?: boolean }) {
   const router = useRouter();
   const ready = useHydrated();
   const t = useT();
-  const [role, setRole] = useState<Role>(initialRole === "provider" ? "PROVIDER" : "CLIENT");
+  const role = choice === "provider" ? "PROVIDER" : "CLIENT";
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(false);
@@ -67,25 +66,12 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && <Alert variant="error">{error}</Alert>}
       {!clientOnly && (
-        <div role="radiogroup" aria-label={t("Hisob turi")} className="grid gap-3">
-          {ROLES.map((r) => {
-            const selected = role === r.value;
-            return (
-              <button
-                key={r.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => setRole(r.value)}
-                className={`rounded-card border p-4 text-left transition-[transform,box-shadow,background-color,border-color] duration-200 ease-snap ${
-                  selected ? "border-transparent bg-cobalt text-on-accent shadow-lift-sm" : "border-line-strong bg-surface hover:bg-paper-deep"
-                }`}
-              >
-                <span className="block font-bold">{t(r.title)}</span>
-                <span className={`mt-1 block text-sm ${selected ? "text-on-accent" : "text-ink-soft"}`}>{t(r.hint)}</span>
-              </button>
-            );
-          })}
+        <div className="flex items-center justify-between gap-3 rounded-card border border-cobalt/30 bg-cobalt-tint p-4">
+          <p>
+            <span className="block font-bold">{t(CHOSEN[choice].title)}</span>
+            <span className="mt-0.5 block text-sm text-ink-soft">{t(CHOSEN[choice].hint)}</span>
+          </p>
+          <ButtonLink href={joinHref(null, next)} variant="link" className="inline-flex min-h-11 shrink-0 items-center px-1">{t("Oʻzgartirish")}</ButtonLink>
         </div>
       )}
       <Field label={t("Ism-familiya")} name="name" autoComplete="name" required error={fieldErrors.name?.[0]} />
@@ -95,7 +81,7 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
       <Button type="submit" size="lg" loading={loading} disabled={!ready} className="w-full">
         {loading ? t("Yaratilmoqda…") : t("Roʻyxatdan oʻtish")}
       </Button>
-      {/* The account type chosen above decides which kind of account Google makes. */}
+      {/* The account type chosen decides which kind of account Google makes. */}
       {googleEnabled && <GoogleButton door={role === "PROVIDER" ? "provider" : "client"} next={next} />}
       <p className="text-center text-ink-soft">
         {t("Hisobingiz bormi?")} <ButtonLink href={authHref("/login", role === "PROVIDER" ? "provider" : "client", next)} variant="link">{t("Kiring")}</ButtonLink>

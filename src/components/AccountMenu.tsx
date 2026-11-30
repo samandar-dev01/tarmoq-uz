@@ -1,11 +1,11 @@
 "use client";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useSignOut } from "@/components/auth/useSignOut";
 import { Avatar } from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { Menu, MenuButton, MenuLink, MenuSeparator } from "@/components/ui/Menu";
 import { useT } from "@/i18n/client";
-import { isCurrentPath } from "@/lib/currentPath";
+import { isCurrentLink, isCurrentPath } from "@/lib/currentPath";
 import type { NavEntry } from "@/lib/shellNav";
 
 /**
@@ -15,6 +15,7 @@ import type { NavEntry } from "@/lib/shellNav";
  */
 export function AccountMenu({ name, photo, roleLabel, links, help }: { name: string; photo?: string | null; roleLabel: string; links: NavEntry[]; help?: NavEntry }) {
   const pathname = usePathname();
+  const view = useSearchParams().get("view");
   const { signOut, signingOut } = useSignOut();
   const t = useT();
   return (
@@ -30,7 +31,7 @@ export function AccountMenu({ name, photo, roleLabel, links, help }: { name: str
       }
     >
       {links.map((link) => (
-        <MenuLink key={link.href} href={link.href} current={isCurrentPath(pathname, link.href)}>
+        <MenuLink key={link.href} href={link.href} current={isCurrentLink(pathname, view, link.href)}>
           {link.label}
         </MenuLink>
       ))}

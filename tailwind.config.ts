@@ -17,6 +17,8 @@ export default {
         ink: { DEFAULT: c("ink"), soft: c("ink-soft"), mute: c("ink-mute") },
         paper: { DEFAULT: c("paper"), deep: c("paper-deep") },
         surface: c("surface"),
+        // The ground behind the home page's search.
+        hero: c("hero"),
         // These do not change with the scheme: `night` is the dark text that sits on the bright saffron and turquoise fills,
         // `on-accent` the white text on the cobalt and pomegranate fills, `media` the black behind a video, and `cover-ink` /
         // `cover-night` the strokes of the logo mark and the generated creator art.
@@ -69,11 +71,12 @@ export default {
           "100%": { transform: "scale(1)" },
         },
         rise: { from: { opacity: "0", transform: "translateY(16px)" }, to: { opacity: "1", transform: "none" } },
-        // The search field's examples taking turns (src/components/SearchBox.tsx): the old one leaves upward, the next rises.
-        "swap-in": { from: { opacity: "0", transform: "translateY(0.75rem)" }, to: { opacity: "1", transform: "none" } },
-        "swap-out": { from: { opacity: "1", transform: "none" }, to: { opacity: "0", transform: "translateY(-0.75rem)" } },
         // A dropdown panel (src/components/ui/Menu.tsx) settling under its button.
         "menu-in": { from: { opacity: "0", transform: "translateY(-4px) scale(.97)" }, to: { opacity: "1", transform: "none" } },
+        // The search screen coming up, the phone menu sliding in, and the cursor of the typed examples.
+        "screen-in": { from: { opacity: "0", transform: "translateY(0.5rem)" }, to: { opacity: "1", transform: "none" } },
+        "drawer-in": { from: { transform: "translateX(100%)" }, to: { transform: "none" } },
+        caret: { "0%, 49%": { opacity: "1" }, "50%, 100%": { opacity: "0" } },
       },
       animation: {
         "drift-up": "drift-up 52s linear infinite",
@@ -82,9 +85,10 @@ export default {
         "pop-in": "pop-in .45s cubic-bezier(.2,.9,.3,1.2) both",
         "star-pop": "star-pop .35s ease-out",
         rise: "rise .6s cubic-bezier(.2,.7,.2,1) both",
-        "swap-in": "swap-in .45s cubic-bezier(.2,.7,.2,1) both",
-        "swap-out": "swap-out .35s cubic-bezier(.2,.7,.2,1) both",
         "menu-in": "menu-in .14s cubic-bezier(.2,.7,.2,1) both",
+        "screen-in": "screen-in .18s cubic-bezier(.2,.7,.2,1) both",
+        "drawer-in": "drawer-in .22s cubic-bezier(.2,.7,.2,1) both",
+        caret: "caret 1s step-end infinite",
       },
     },
   },
