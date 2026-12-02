@@ -42,7 +42,7 @@ export async function apiAs(email: string): Promise<APIRequestContext> {
 export async function registerApi(role: "CLIENT" | "PROVIDER") {
   const ctx = await pwRequest.newContext({ baseURL: BASE });
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@example.test`;
-  const res = await ctx.post("/api/auth/register", { data: { name: "E2E Tester", email, password: "Passw0rd!x", role } });
+  const res = await ctx.post("/api/auth/register", { data: { name: "E2E Tester", email, phone: "+998 90 123 45 67", password: "Passw0rd!x", role } });
   if (!res.ok()) throw new Error(`Register failed: HTTP ${res.status()}`);
   return { ctx, email };
 }

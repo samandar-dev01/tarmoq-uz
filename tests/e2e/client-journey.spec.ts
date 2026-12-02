@@ -12,6 +12,7 @@ test("mijoz Andijondagi mobilografni topadi, buyurtma beradi, kelishadi, toʻlay
   await settled(page);
   await page.getByLabel("Ism-familiya").fill("E2E Client");
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Telegram foydalanuvchi nomi").fill("@e2e_client");
   await page.getByLabel("Parol").fill("Passw0rd!x");
   await page.getByRole("button", { name: "Roʻyxatdan oʻtish" }).click();
   await expect(page).toHaveURL(/\/search/);

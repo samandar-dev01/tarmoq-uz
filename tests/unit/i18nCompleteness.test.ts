@@ -101,6 +101,7 @@ describe("every Uzbek sentence has a Russian entry", () => {
     expect(of("src/lib/validators.ts").server).toEqual([
       "Ism-familiyangizni kiriting", "Email manzilini toʻgʻri kiriting", "Parol kamida 8 ta belgidan iborat boʻlsin",
       "Telefon raqamini toʻgʻri kiriting", "Email manzilini toʻgʻri kiriting", "Parolni kiriting",
+      "Telegram foydalanuvchi nomini toʻgʻri kiriting", "Telefon raqamini yoki Telegram foydalanuvchi nomini kiriting",
     ]);
     expect(of("src/app/api/auth/login/route.ts").server).toContain("Email yoki parol notoʻgʻri.");
     expect(of("src/app/api/profile/route.ts").dynamic).toBe(0);

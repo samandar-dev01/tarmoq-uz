@@ -559,7 +559,7 @@ test.describe("on a phone, in both colour schemes", () => {
   test("a very long name wraps inside the panel and the header does not overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     const name = "Muhammadsodiqovichabdurahmonovichqodirovichxudoyberdiyevichsaidakbar";
-    const res = await page.request.post("/api/auth/register", { data: { name, email: `e2e-shell-${Date.now()}-${byte()}@example.test`, password: "Passw0rd!x", role: "CLIENT" } });
+    const res = await page.request.post("/api/auth/register", { data: { name, email: `e2e-shell-${Date.now()}-${byte()}@example.test`, phone: "+998 90 123 45 67", password: "Passw0rd!x", role: "CLIENT" } });
     expect(res.ok()).toBeTruthy();
     await page.goto("/");
     await settled(page);

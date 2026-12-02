@@ -31,7 +31,7 @@ export default async function SettingsPage() {
         </Card>
         <Card as="section" padding="lg">
           <h2>{t("Shaxsiy maʼlumotlar")}</h2>
-          <ProfileForm name={user.name} phone={user.phone ?? ""} />
+          <ProfileForm name={user.name} phone={user.phone ?? ""} telegramUsername={user.telegramUsername ?? ""} />
         </Card>
         {hasPassword ? (
           <>

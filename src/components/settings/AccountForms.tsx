@@ -13,22 +13,25 @@ function Result({ error, done }: { error: string | null; done: string | null }) 
   return done ? <Alert variant="success">{done}</Alert> : null;
 }
 
-export function ProfileForm({ name: initialName, phone: initialPhone }: { name: string; phone: string }) {
+export function ProfileForm({ name: initialName, phone: initialPhone, telegramUsername: initialTelegram }: { name: string; phone: string; telegramUsername: string }) {
   const { run, loading, error, fe } = useAction();
   const t = useT();
   const ready = useHydrated();
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
+  const [telegramUsername, setTelegramUsername] = useState(initialTelegram);
   const [done, setDone] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setDone(null);
-    await run("/api/account", { method: "PATCH", json: { name, phone } }, () => setDone(t("Saqlandi.")));
+    await run("/api/account", { method: "PATCH", json: { name, phone, telegramUsername } }, () => setDone(t("Saqlandi.")));
   };
   return (
     <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
       <Field label={t("Ism-familiya")} name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} error={fe("name")} />
-      <Field label={t("Telefon (ixtiyoriy)")} name="phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={fe("phone")} />
+      <p className="-mb-2 text-sm text-ink-soft">{t("Telefon raqami yoki Telegram foydalanuvchi nomi: kamida bittasini kiriting.")}</p>
+      <Field label={t("Telefon")} name="phone" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={fe("phone")} />
+      <Field label={t("Telegram foydalanuvchi nomi")} name="telegramUsername" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@foydalanuvchi" value={telegramUsername} onChange={(e) => setTelegramUsername(e.target.value)} error={fe("telegramUsername")} />
       <Result error={error} done={done} />
       <Button type="submit" loading={loading} disabled={!ready}>{t("Saqlash")}</Button>
     </form>

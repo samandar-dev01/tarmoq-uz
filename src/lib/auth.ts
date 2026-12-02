@@ -63,7 +63,7 @@ export const getCurrentUser = cache(async () => {
   if (!session) return null;
   const user = await prisma.user.findUnique({
     where: { id: session.sub },
-    select: { id: true, email: true, name: true, phone: true, role: true, isActive: true, avatarUpdatedAt: true, tokenVersion: true, lastSeenAt: true },
+    select: { id: true, email: true, name: true, phone: true, telegramUsername: true, role: true, isActive: true, avatarUpdatedAt: true, tokenVersion: true, lastSeenAt: true },
   });
   if (!user || !user.isActive) return null;
   if (!sessionIsCurrent(session.tv, user.tokenVersion)) return null;

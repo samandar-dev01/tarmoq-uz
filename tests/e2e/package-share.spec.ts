@@ -101,6 +101,7 @@ test("a visitor registers from the pop-up as a client and lands on that package'
   await settled(page);
   await page.getByLabel("Ism-familiya").fill("Share Client");
   await page.getByLabel("Email").fill(`e2e-share-${Date.now()}@example.test`);
+  await page.getByLabel("Telefon", { exact: true }).fill("+998 90 123 45 67");
   await page.getByLabel("Parol").fill("Passw0rd!x");
   await page.getByRole("button", { name: "Roʻyxatdan oʻtish" }).click();
 
