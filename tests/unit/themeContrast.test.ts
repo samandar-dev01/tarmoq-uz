@@ -24,7 +24,7 @@ const DARK = block(/:root\s*\{([^}]*)\}/);
 const LIGHT = block(/html\[data-theme="light"\]\s*\{([^}]*)\}/);
 
 // What does not change with the scheme (the light block must not repeat these).
-const FIXED = ["c-cobalt", "c-saffron", "c-pomegranate", "c-turquoise", "c-lilac", "c-night", "c-on-accent", "c-media", "c-cover-ink", "c-cover-night"];
+const FIXED = ["c-cobalt", "c-cobalt-end", "c-saffron", "c-pomegranate", "c-turquoise", "c-lilac", "c-night", "c-on-accent", "c-media", "c-cover-ink", "c-cover-night"];
 
 type Scheme = "dark" | "light";
 const SCHEMES: Scheme[] = ["dark", "light"];
@@ -75,6 +75,7 @@ function pairs(s: Scheme): Pair[] {
 
   // Text on a bright fill.
   text("on-accent on cobalt (primary button, chat bubble, selected role card, step 1)", c("on-accent"), c("cobalt"));
+  text("on-accent on cobalt-end (the deep end of the brand gradient: main button, active menu pill)", c("on-accent"), c("cobalt-end"));
   text("on-accent on pomegranate (danger button, unread badge, step 4)", c("on-accent"), c("pomegranate"));
   text("night on saffron (accent button, chip on, Yangi, step 2)", c("night"), c("saffron"));
   text("night on turquoise (step 3)", c("night"), c("turquoise"));
@@ -159,8 +160,11 @@ describe("the two schemes", () => {
 
   it("has a shadow set and a select chevron for each scheme, with a chevron stroke that reads on a field", () => {
     for (const s of SCHEMES) {
-      for (const name of ["shadow-lift-sm", "shadow-lift", "shadow-lift-lg", "select-chevron"]) expect(declared(s, name)).toBeTruthy();
+      for (const name of ["shadow-lift-sm", "shadow-lift", "shadow-lift-lg", "shadow-glow", "select-chevron"]) expect(declared(s, name)).toBeTruthy();
     }
+    // The hero glow is a strength between 0 and 1, and a dark ground can carry more of it than a white one.
+    for (const s of SCHEMES) expect(num(s, "glow-hero")).toBeGreaterThan(0);
+    expect(num("light", "glow-hero")).toBeLessThan(num("dark", "glow-hero"));
     const stroke = (s: Scheme) => /stroke='%23([0-9A-Fa-f]{6})'/.exec(declared(s, "select-chevron"))?.[1];
     for (const s of SCHEMES) {
       const h = stroke(s);

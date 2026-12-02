@@ -2,7 +2,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { BASE, login, settled } from "./helpers";
 
 /**
- * The app shell: the account menu in the header and the footer that fits who is looking.
+ * The app shell: the side menu, the account menu in the top bar and the footer that fits who is looking.
  * Seeded accounts only. A fresh forwarded address per test keeps the tests apart where the rate limiter is on (a
  * forwarder in front of a production build overrides this header, which is fine too).
  */
@@ -23,6 +23,9 @@ const trigger = (page: Page) => header(page).getByRole("button", { name: /^Hisob
 const panel = (page: Page) => page.getByRole("menu");
 const item = (page: Page, name: string) => panel(page).getByRole("menuitem", { name, exact: true });
 const itemNames = async (page: Page) => (await panel(page).getByRole("menuitem").allInnerTexts()).map((t) => t.trim());
+// The side menu: the "Asosiy menyu" navigation. On a phone it is a drawer, opened with the "Menyu" button in the top bar.
+const sideMenu = (page: Page) => page.getByRole("navigation", { name: "Asosiy menyu" });
+const sideRows = async (page: Page) => (await sideMenu(page).locator("li").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 const themeToggle = (page: Page) => header(page).getByRole("button", { name: /rejimga oʻtish$/ });
 const scrollWidth = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth);
 
@@ -78,9 +81,9 @@ const contrastOf = async (page: Page, locator: ReturnType<Page["locator"]>) => {
   return locator.evaluate((el) => (window as unknown as { __contrast: (e: Element) => number }).__contrast(el));
 };
 
-test.describe("the account menu in the header", () => {
+test.describe("the account menu in the top bar", () => {
   for (const who of ALL) {
-    test(`${who.role}: the header has one account menu named after the person, and no loose Chiqish`, async ({ page }) => {
+    test(`${who.role}: the top bar has one account menu named after the person, and no loose Chiqish`, async ({ page }) => {
       await login(page, who.email);
       await page.goto("/");
       await settled(page);
@@ -89,14 +92,17 @@ test.describe("the account menu in the header", () => {
       await expect(trigger(page)).toHaveAttribute("aria-haspopup", "menu");
       await expect(trigger(page)).toHaveAttribute("aria-expanded", "false");
       await expect(header(page).getByRole("button", { name: /^Hisob menyusi/ })).toHaveCount(1);
-      // Nothing to sign out with in the header or the footer until the menu is open...
-      await expect(page.getByRole("link", { name: "Chiqish" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Chiqish" })).toHaveCount(0);
+      // Nothing to sign out with in the top bar or the footer until the menu is open (the side menu has its own Chiqish button)...
+      for (const part of [header(page), page.getByRole("contentinfo")]) {
+        await expect(part.getByRole("link", { name: "Chiqish" })).toHaveCount(0);
+        await expect(part.getByRole("button", { name: "Chiqish" })).toHaveCount(0);
+      }
       // ...and then it is a menu item, in the menu only.
       await openMenu(page);
       await expect(item(page, "Chiqish")).toHaveCount(1);
       await expect(page.getByRole("link", { name: "Chiqish" })).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Chiqish" })).toHaveCount(0);
+      await expect(header(page).getByRole("button", { name: "Chiqish" })).toHaveCount(0);
+      await expect(page.getByRole("contentinfo").getByRole("button", { name: "Chiqish" })).toHaveCount(0);
     });
   }
 
@@ -111,9 +117,9 @@ test.describe("the account menu in the header", () => {
     const s = (await themeToggle(page).boundingBox())!;
     expect(s.x + s.width).toBeLessThanOrEqual(t.x);
     expect(Math.abs(s.y + s.height / 2 - (t.y + t.height / 2))).toBeLessThanOrEqual(2);
-    // The wide-screen links come before both.
-    const nav = (await header(page).getByRole("navigation", { name: "Asosiy menyu" }).boundingBox())!;
-    expect(nav.x + nav.width).toBeLessThanOrEqual(s.x);
+    // The side menu is to the left of the bar.
+    const side = (await sideMenu(page).boundingBox())!;
+    expect(side.x + side.width).toBeLessThanOrEqual(s.x);
   });
 
   test("the panel begins with who is signed in (not an item), then the destinations, a divider and Chiqish", async ({ page }) => {
@@ -143,9 +149,14 @@ test.describe("what each role finds in the menu", () => {
     await expect(item(page, "Kabinet")).toHaveAttribute("href", CLIENT.home);
     await expect(item(page, "Xabarlar")).toHaveAttribute("href", "/messages");
     await expect(item(page, "Ijodkorlar")).toHaveAttribute("href", "/search");
-    // On a wide screen the creator list and messages are also plain header links, and the cabinet is not.
-    const plain = header(page).getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link");
-    expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Ijodkorlar", "Xabarlar"]);
+    // The side menu has its own rows: Sevimlilar is not built yet (marked, and no address), Chiqish is a button.
+    expect(await sideRows(page)).toEqual(["Bosh sahifa", "Ijodkorlar", "Sevimlilar Tez orada", "Buyurtmalar", "Xabarlar", "Sozlamalar", "Yordam", "Chiqish"]);
+    await expect(sideMenu(page).getByRole("link", { name: "Buyurtmalar" })).toHaveAttribute("href", CLIENT.home);
+    await expect(sideMenu(page).getByRole("link", { name: "Ijodkorlar" })).toHaveAttribute("href", "/search");
+    const soon = sideMenu(page).getByRole("link", { name: /^Sevimlilar/ });
+    await expect(soon).toHaveAttribute("aria-disabled", "true");
+    await expect(soon).not.toHaveAttribute("href", /.*/);
+    await expect(sideMenu(page).getByRole("button", { name: "Chiqish" })).toBeVisible();
   });
 
   test("a creator has Kabinet and Xabarlar and never Ijodkorlar", async ({ page }) => {
@@ -156,9 +167,11 @@ test.describe("what each role finds in the menu", () => {
     expect(await itemNames(page)).toEqual(["Kabinet", "Xabarlar", "Bildirishnomalar", "Sozlamalar", "Yordam", "Chiqish"]);
     await expect(item(page, "Kabinet")).toHaveAttribute("href", CREATOR.home);
     await expect(page.getByRole("menuitem", { name: "Ijodkorlar" })).toHaveCount(0);
-    await expect(page.locator('header a[href="/search"]')).toHaveCount(0);
-    const plain = header(page).getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link");
-    expect((await plain.allInnerTexts()).map((t) => t.trim())).toEqual(["Xabarlar"]);
+    await expect(page.locator('a[href="/search"]')).toHaveCount(0);
+    // The side menu: their own home, their profile, messages, settings and help. No creator list, no Sevimlilar, no search field.
+    expect(await sideRows(page)).toEqual(["Bosh sahifa", "Profil", "Xabarlar", "Sozlamalar", "Yordam", "Chiqish"]);
+    await expect(sideMenu(page).getByRole("link", { name: "Bosh sahifa" })).toHaveAttribute("href", CREATOR.home);
+    await expect(page.getByRole("search")).toHaveCount(0);
   });
 
   test("an admin has Admin and no Xabarlar", async ({ page }) => {
@@ -169,20 +182,25 @@ test.describe("what each role finds in the menu", () => {
     expect(await itemNames(page)).toEqual(["Admin", "Ijodkorlar", "Bildirishnomalar", "Sozlamalar", "Chiqish"]);
     await expect(item(page, "Admin")).toHaveAttribute("href", "/admin");
     await expect(page.getByRole("menuitem", { name: "Xabarlar" })).toHaveCount(0);
-    await expect(page.locator('header a[href="/messages"]')).toHaveCount(0);
+    await expect(page.locator('a[href="/messages"]')).toHaveCount(0);
+    // The side menu has the admin pages, and the page you are on is marked.
+    expect(await sideRows(page)).toEqual(["Umumiy koʻrinish", "Ijodkorlar", "Buyurtmalar", "Toʻlovlar", "Ijodkorlarga toʻlov", "Sharhlar", "Sozlamalar", "Chiqish"]);
+    await expect(sideMenu(page).getByRole("link", { name: "Umumiy koʻrinish" })).toHaveAttribute("aria-current", "page");
     // The page you are on is marked, the way the nav links mark it.
     await expect(item(page, "Admin")).toHaveAttribute("aria-current", "page");
     await expect(item(page, "Ijodkorlar")).not.toHaveAttribute("aria-current", /.*/);
   });
 
-  test("a visitor has no account menu: the sign-in buttons and Menyu are as before", async ({ page }) => {
+  test("a visitor has no account menu: the sign-in buttons are in the bar, and the side menu is a drawer on a phone", async ({ page }) => {
     await page.goto("/");
     await settled(page);
     await expect(trigger(page)).toHaveCount(0);
     await expect(header(page).getByRole("link", { name: "Mijoz sifatida kirish" })).toBeVisible();
     await expect(header(page).getByRole("link", { name: "Ijodkor sifatida kirish" })).toBeVisible();
+    expect(await sideRows(page)).toEqual(["Bosh sahifa", "Ijodkorlar", "Sevimlilar Tez orada", "Yordam"]);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(header(page).locator("summary", { hasText: "Menyu" })).toBeVisible();
+    await expect(header(page).getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
+    await expect(sideMenu(page)).toBeHidden(); // closed: out of sight and out of the tab order
   });
 
   test("a visitor on a phone sees both ways in and sign-up without opening Menyu, but not on those pages themselves", async ({ page }) => {
@@ -531,7 +549,7 @@ test.describe("on a phone, in both colour schemes", () => {
           expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
           // Closed: nothing sticks out, the buttons are targets, the account menu replaces Menyu.
           expect(await scrollWidth(page), `${theme} closed`).toBeLessThanOrEqual(width);
-          await expect(header(page).locator("summary", { hasText: "Menyu" })).toHaveCount(0);
+          await expect(header(page).getByRole("button", { name: "Menyu", exact: true })).toBeVisible(); // the side menu's drawer button, beside the account menu
           const t = (await trigger(page).boundingBox())!;
           const s = (await themeToggle(page).boundingBox())!;
           expect(t.width).toBeGreaterThanOrEqual(44);

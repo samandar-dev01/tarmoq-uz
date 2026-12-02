@@ -9,6 +9,19 @@ export const shell: Record<string, string> = {
   "Xabarlar": "Сообщения",
   "Kabinet": "Кабинет",
   "Yordam": "Помощь",
+  // The side menu (a drawer on a phone) and its Premium card; Premium is not built yet, so it says "soon"
+  "Yon menyu": "Боковое меню",
+  "Menyuni yopish": "Закрыть меню",
+  "Sevimlilar": "Избранное",
+  "Profil": "Профиль",
+  "Tez orada": "Скоро",
+  "Premium obuna": "Премиум-подписка",
+  "Koʻproq imkoniyatlar": "Больше возможностей",
+  "Faollashtirish": "Подключить",
+  // The panel on the right of a page (a quick way to start an order, and the best-rated creators)
+  "Yon panel": "Боковая панель",
+  "Tez buyurtma": "Быстрый заказ",
+  "Kerakli xizmatni tanlang va buyurtma qoldiring": "Выберите нужную услугу и оставьте заказ",
   // Account menu
   "Hisob menyusi: {name}": "Меню аккаунта: {name}",
   "Chiqish": "Выйти",

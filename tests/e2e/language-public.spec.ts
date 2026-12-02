@@ -436,14 +436,17 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     const body = page.locator("main");
     await expect(body.getByText("Андижан", { exact: false }).first()).toBeVisible();
     await expect(body.getByText("Мобильная съёмка").first()).toBeVisible();
-    await expect(body.getByText("Узбекский, Русский, Английский")).toBeVisible();
-    await expect(body.getByText(/^от\s[\d\s]+сум$/)).toBeVisible();
     await expect(body.getByText(/^Срок: \d+ дн\.$/).first()).toBeVisible();
     await expect(body.getByText(/^Правок: \d+$/).first()).toBeVisible();
     await expect(body.getByText(/^[\d\s]+сум$/).first()).toBeVisible();
+    // The working languages and the starting price are facts under the Информация tab.
+    await page.getByRole("tab", { name: "Информация" }).click();
+    await expect(body.getByText("Узбекский, Русский, Английский")).toBeVisible();
+    await expect(body.getByText(/^от\s[\d\s]+сум$/)).toBeVisible();
+    await page.getByRole("tab", { name: "Услуги" }).click();
     // Ordering is for a signed-in client; a visitor is sent to sign in, and that page keeps its one address.
     const order = body.getByRole("link", { name: "Заказать" }).first();
-    expect(await order.getAttribute("href")).toMatch(/^\/login\?role=client&next=/);
+    expect(await order.getAttribute("href")).toMatch(/^\/(login|register)\?role=client&next=/); // sign-in or the client sign-up (a package's button), never a /ru address
   });
 
   test("the Russian search works end to end: the filter panel, the pills, the cards, with the stored Uzbek values behind the Russian words", async ({ page }) => {
@@ -491,15 +494,16 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the header's own link to the search is marked as the current page on /ru/search, the same in the HTML and in the browser (no hydration mismatch)", async ({ page, request }) => {
+  test("the side menu's own link to the search is marked as the current page on /ru/search, the same in the HTML and in the browser (no hydration mismatch)", async ({ page, request }) => {
     const html = await (await request.get("/ru/search")).text();
-    const link = tagsOf(html, "a").find((t) => attrOf(t, "href") === "/ru/search" && (attrOf(t, "class") ?? "").includes("min-h-11") && (attrOf(t, "class") ?? "").includes("saffron"));
+    const side = html.slice(html.indexOf("<aside"), html.indexOf("</aside>")); // the first <aside> is the side menu
+    const link = tagsOf(side, "a").find((t) => attrOf(t, "href") === "/ru/search" && (attrOf(t, "class") ?? "").includes("bg-brand"));
     expect(link, "the HTML marks it").toBeDefined();
     expect(attrOf(link!, "aria-current")).toBe("page");
     const problems = watchConsole(page);
     await page.goto("/ru/search");
     await settled(page);
-    await expect(page.locator("header").getByRole("link", { name: "Креаторы" })).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("navigation", { name: "Главное меню" }).getByRole("link", { name: "Креаторы" })).toHaveAttribute("aria-current", "page");
     expect(problems).toEqual([]);
   });
 
