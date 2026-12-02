@@ -17,7 +17,9 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { PackageCompare } from "@/components/PackageCompare";
 import { avatarUrl } from "@/lib/avatar";
 import { RememberCreator } from "@/components/RememberCreator";
+import { ProfileTabs } from "@/components/ProfileTabs";
 import { ReviewReply } from "@/components/ReviewReply";
+import { WithRail } from "@/components/shell/WithRail";
 import { LEVEL_LABEL, sellerLevel } from "@/lib/levels";
 import { isOnline, usualResponseHours } from "@/lib/presence";
 import { readQa } from "@/lib/serviceDetails";
@@ -28,7 +30,9 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, cardClasses, tagClasses } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
 import { Stars } from "@/components/ui/Stars";
+import { VerifiedMark } from "@/components/ui/VerifiedMark";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ package?: string | string[] }> };
 
@@ -128,264 +132,315 @@ export default async function ProviderPage(props: Props) {
   // The preview note has the status in bold in the middle of the sentence: the sentence is translated whole, split at the status.
   const [noteBefore = "", noteAfter = ""] = t("Koʻrib chiqish rejimi. Bu profil hozir {status} holatida va ommaga koʻrinmaydi.", { status: "\u0000" }).split("\u0000");
 
-  return (
-    <Container size="xl">
-      {/* Remembered for the home page's "seen lately" row (public profiles only, not one's own). */}
-      {approved && !isOwner && <RememberCreator slug={profile.slug} />}
-      {/* Only a public (approved) profile carries structured data. The rating is included only when real reviews are shown below. */}
-      {approved && (
+  // The packages a shared link points at open the packages tab; otherwise the work comes first when there is any.
+  const firstTab = profile.services.some((s) => s.id === sharedPackage) || profile.portfolio.length === 0 ? "services" : "portfolio";
+  // Three numbers under the name: what stands behind the rating, the finished jobs, and the rating itself.
+  const stats = [
+    { label: t("Sharhlar"), value: String(profile.ratingCount) },
+    { label: t("Bajarilgan ishlar"), value: String(profile.completedCount) },
+    { label: t("Reyting"), value: profile.ratingCount > 0 ? profile.ratingAvg.toFixed(1) : t("Yangi"), star: profile.ratingCount > 0 },
+  ];
+
+  const portfolioPanel = (
+    <section>
+      <h2 className="sr-only">{t("Portfolio")}</h2>
+      {profile.portfolio.length === 0 ? (
+        <EmptyState title={t("Portfolioga hali ish qoʻshilmagan")} description={t("Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.")} />
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:gap-4">
+          {profile.portfolio.map((item) => (
+            <li key={item.id} className="relative aspect-[4/5] overflow-hidden rounded-card border border-line-strong bg-paper-deep">
+              {item.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+                  <div className="ikat absolute -inset-4" style={{ background: coverArt(item.id) }} />
+                </div>
+              )}
+              <div className="absolute inset-x-0 bottom-0 bg-media/65 px-3 pb-2 pt-3 text-on-accent">
+                <p className="line-clamp-2 text-sm font-bold">{item.title}</p>
+                {item.videoUrl && (
+                  <a href={item.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                    {t("Videoni koʻrish")}
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+
+  const servicesPanel = (
+    <div className="space-y-12">
+      <section>
+        <h2 className="sr-only">{t("Paketlar")}</h2>
+        {profile.services.length === 0 ? (
+          <EmptyState title={t("Hozircha paketlar yoʻq")} description={t("Bu ijodkor hali paket qoʻshmagan.")} />
+        ) : (
+          <ul className="space-y-4">
+            {profile.services.map((s) => (
+              <li
+                key={s.id}
+                id={packageAnchor(s.id)}
+                aria-current={s.id === sharedPackage ? "true" : undefined}
+                className={cardClasses({ padding: "none", className: "scroll-mt-24 overflow-hidden aria-[current=true]:ring-2 aria-[current=true]:ring-cobalt sm:flex" })}
+              >
+                <div className="min-w-0 flex-1 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="min-w-0 text-lg">{s.title}</h3>
+                    {/* Only a public profile has a link that opens for others. */}
+                    {approved && <ShareButton path={packageHref(locale, profile.slug, s.id)} title={s.title} />}
+                  </div>
+                  <p className="mt-1.5 text-ink-soft">{s.description}</p>
+                  <p className="mt-3 flex flex-wrap gap-2">
+                    <span className={tagClasses("paper")}>{t("{days} kunda topshiriladi", { days: s.deliveryDays })}</span>
+                    <span className={tagClasses("paper")}>{t("{count} ta tuzatish", { count: s.revisions })}</span>
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-saffron/30 bg-saffron-tint p-5 sm:w-56 sm:shrink-0 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-center sm:border-l-2 sm:border-t-0">
+                  <span className="text-xl font-extrabold tabular-nums tracking-tight">{formatUZS(s.price, locale)}</span>
+                  {canOrder && approved && <OrderButton serviceId={s.id} visitor={!viewer} />}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <PackageCompare packages={profile.services} order={canOrder && approved ? { visitor: !viewer } : undefined} />
+
+      {profile.services.some((s) => readQa(s.faq).length > 0) && (
+        <section>
+          <h2>{t("Koʻp beriladigan savollar")}</h2>
+          {profile.services.filter((s) => readQa(s.faq).length > 0).map((s) => (
+            <div key={s.id} className="mt-4">
+              <h3 data-user-content>{s.title}</h3>
+              <ul className="mt-2 space-y-2">
+                {readQa(s.faq).map((f, i) => (
+                  <li key={i}>
+                    <details className={cardClasses({ padding: "none" })}>
+                      <summary data-user-content className="min-h-11 px-4 py-3 font-semibold">{f.question}</summary>
+                      <p data-user-content className="whitespace-pre-line border-t border-line px-4 py-3 text-ink-soft">{f.answer}</p>
+                    </details>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+
+  const reviewsPanel = (
+    <section>
+      <h2 className="sr-only">{t("Sharhlar")}</h2>
+      {reviews.length === 0 ? (
+        <EmptyState title={t("Hali sharhlar yoʻq")} description={t("Sharhlar buyurtma yakunlangandan keyin shu yerda paydo boʻladi.")} />
+      ) : (
         <>
-          <JsonLd
-            data={creatorJsonLd({
-              slug: profile.slug,
-              name: profile.user.name,
-              headline: profile.headline,
-              bio: profile.bio,
-              city,
-              category,
-              languages,
-              services: profile.services.map((s) => ({ title: s.title, description: s.description, price: s.price })),
-              ratingAvg: profile.ratingAvg,
-              ratingCount: profile.ratingCount,
-              visibleReviews: reviews.length,
-            }, undefined, locale)}
-          />
-          <JsonLd
-            data={breadcrumbJsonLd([
-              { name: t("Bosh sahifa"), path: "/" },
-              { name: t("Ijodkorlarni toping"), path: "/search" },
-              { name: profile.user.name, path: `/providers/${profile.slug}` },
-            ], undefined, locale)}
-          />
+          {/* How the shown reviews spread over the five marks. */}
+          <ul className="max-w-sm space-y-1" aria-label={t("Baholar taqsimoti")}>
+            {[5, 4, 3, 2, 1].map((mark) => {
+              const n = stars.find((s) => s.rating === mark)?._count._all ?? 0;
+              return (
+                <li key={mark} className="flex items-center gap-3 text-sm">
+                  <span className="w-16 shrink-0 text-ink-soft">{t("{n} yulduz", { n: mark })}</span>
+                  <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-paper-deep">
+                    <span className="block h-full rounded-full bg-star" style={{ width: `${starTotal ? (n / starTotal) * 100 : 0}%` }} />
+                  </span>
+                  <span className="w-8 shrink-0 text-right tabular-nums">{n}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <ul className="mt-4 space-y-4">
+            {reviews.map((r) => (
+              <li key={r.id} className={cardClasses({ padding: "md" })}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold">{shortName(r.author.name)}</span>
+                  <Stars value={r.rating} />
+                </div>
+                <p className="mt-2 text-ink-soft">{r.comment}</p>
+                <p className="mt-2 text-sm text-ink-mute">{formatDay(r.createdAt, locale)}</p>
+                {r.reply ? (
+                  <div className="mt-3 border-l-2 border-line-strong pl-3">
+                    <p className="text-sm font-bold">{t("Ijodkor javobi")}</p>
+                    <p data-user-content className="mt-1 whitespace-pre-line text-ink-soft">{r.reply}</p>
+                  </div>
+                ) : (
+                  isOwner && <ReviewReply reviewId={r.id} />
+                )}
+              </li>
+            ))}
+          </ul>
         </>
       )}
-      {!approved && (
-        <div className="mb-6">
-          <Alert variant="info">
-            {noteBefore}<strong>{t(PROFILE_STATUS_LABEL[profile.status]).toLowerCase()}</strong>{noteAfter}
-          </Alert>
-        </div>
-      )}
+    </section>
+  );
 
-      <Card padding="none" radius="hero" className="overflow-hidden">
-        <div className="relative h-32 overflow-hidden border-b border-line sm:h-44">
-          <div className="ikat absolute -inset-6" style={{ background: coverArt(profile.slug) }} />
-        </div>
-        <div className="px-5 pb-7 sm:px-8">
-          <div className="flex items-start justify-between gap-4">
-            <Avatar name={profile.user.name} src={avatarUrl(profile.user)} size="xl" className="-mt-12 ring-4 ring-surface" />
-            <div className="flex gap-2 pt-4">
-              {isOwner ? (
-                <ButtonLink href="/dashboard/provider/profile/wizard" variant="secondary">{t("Profilni tahrirlash")}</ButtonLink>
-              ) : canOrder && approved ? (
-                <ButtonLink
-                  href={viewer ? `/messages/new?to=${profile.userId}` : `/login?role=client&next=${encodeURIComponent(`/messages/new?to=${profile.userId}`)}`}
-                  variant="secondary"
-                >
-                  {t("Xabar yozish")}
-                </ButtonLink>
-              ) : null}
-            </div>
-          </div>
-          <h1 className="mt-4">{profile.user.name}</h1>
-          <p className="mt-1.5 max-w-2xl text-lg text-ink-soft">{profile.headline}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className={tagClasses("paper")}>
-              {city}
-              {profile.district ? `, ${profile.district}` : ""}
-            </span>
-            <span className={tagClasses("cobalt")}>{category}</span>
-            {level > 0 && <span className={tagClasses("saffron")}>{t(LEVEL_LABEL[level as 1 | 2 | 3])}</span>}
-            {profile.ratingCount > 0 ? (
-              <Stars value={profile.ratingAvg} count={profile.ratingCount} className="ml-1" />
-            ) : (
-              <span className={tagClasses("saffron")}>{t("Yangi ijodkor")}</span>
+  const infoPanel = (
+    <div className="space-y-8">
+      {profile.bio.trim() && (
+        <section>
+          <h2>{t("Ijodkor haqida")}</h2>
+          <p className="mt-3 max-w-2xl whitespace-pre-line text-[1.0625rem] leading-7 text-ink-soft">{profile.bio}</p>
+        </section>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+        <Card>
+          <h2 className="font-sans text-base tracking-normal">{t("Qisqacha")}</h2>
+          <dl className="mt-3 space-y-3">
+            {profile.equipment && (
+              <div>
+                <dt className="text-sm font-semibold text-ink-soft">{t("Jihozlar")}</dt>
+                <dd className="mt-0.5">{profile.equipment}</dd>
+              </div>
             )}
-          </div>
+            {languages.length > 0 && (
+              <div>
+                <dt className="text-sm font-semibold text-ink-soft">{t("Ish tillari")}</dt>
+                <dd className="mt-0.5">{languages.join(", ")}</dd>
+              </div>
+            )}
+            <div>
+              <dt className="text-sm font-semibold text-ink-soft">{t("Boshlangʻich narx")}</dt>
+              <dd className="mt-0.5 font-bold">{formatPriceFrom(profile.startingPrice, locale)}</dd>
+            </div>
+          </dl>
           {/* How active the creator is. */}
-          <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-soft">
+          <ul className="mt-4 space-y-1 border-t border-line pt-4 text-sm text-ink-soft">
             <li className="flex items-center gap-1.5">
               <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${isOnline(profile.user.lastSeenAt) ? "bg-turquoise" : "bg-ink-mute/40"}`} />
               {isOnline(profile.user.lastSeenAt) ? t("Onlayn") : profile.user.lastSeenAt ? t("Oxirgi faollik: {when}", { when: formatDay(profile.user.lastSeenAt, locale) }) : t("Oflayn")}
             </li>
             {responseHours !== null && <li>{t("Odatda {hours} soat ichida javob beradi", { hours: responseHours })}</li>}
             {lastDelivery && <li>{t("Oxirgi topshiriq: {when}", { when: formatDay(lastDelivery.createdAt, locale) })}</li>}
-            {profile.completedCount > 0 && <li>{t("{count} ta buyurtma bajarilgan", { count: profile.completedCount })}</li>}
           </ul>
-        </div>
-      </Card>
-
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_19rem] lg:items-start">
-        <div className="min-w-0 space-y-12">
-          {profile.bio.trim() && (
-            <section>
-              <h2>{t("Ijodkor haqida")}</h2>
-              <p className="mt-3 max-w-2xl whitespace-pre-line text-[1.0625rem] leading-7 text-ink-soft">{profile.bio}</p>
-            </section>
-          )}
-
-          <section>
-            <h2>{t("Paketlar")}</h2>
-            {profile.services.length === 0 ? (
-              <div className="mt-4"><EmptyState title={t("Hozircha paketlar yoʻq")} description={t("Bu ijodkor hali paket qoʻshmagan.")} /></div>
-            ) : (
-              <ul className="mt-4 space-y-4">
-                {profile.services.map((s) => (
-                  <li
-                    key={s.id}
-                    id={packageAnchor(s.id)}
-                    aria-current={s.id === sharedPackage ? "true" : undefined}
-                    className={cardClasses({ padding: "none", className: "scroll-mt-24 overflow-hidden aria-[current=true]:ring-2 aria-[current=true]:ring-cobalt sm:flex" })}
-                  >
-                    <div className="min-w-0 flex-1 p-5">
-                      <div className="flex items-start justify-between gap-3">
-                        <h3 className="min-w-0 text-lg">{s.title}</h3>
-                        {/* Only a public profile has a link that opens for others. */}
-                        {approved && <ShareButton path={packageHref(locale, profile.slug, s.id)} title={s.title} />}
-                      </div>
-                      <p className="mt-1.5 text-ink-soft">{s.description}</p>
-                      <p className="mt-3 flex flex-wrap gap-2">
-                        <span className={tagClasses("paper")}>{t("{days} kunda topshiriladi", { days: s.deliveryDays })}</span>
-                        <span className={tagClasses("paper")}>{t("{count} ta tuzatish", { count: s.revisions })}</span>
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-saffron/30 bg-saffron-tint p-5 sm:w-56 sm:shrink-0 sm:flex-col sm:flex-nowrap sm:items-stretch sm:justify-center sm:border-l-2 sm:border-t-0">
-                      <span className="text-xl font-extrabold tabular-nums tracking-tight">{formatUZS(s.price, locale)}</span>
-                      {canOrder && approved && <OrderButton serviceId={s.id} visitor={!viewer} />}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <PackageCompare packages={profile.services} order={canOrder && approved ? { visitor: !viewer } : undefined} />
-
-          {profile.services.some((s) => readQa(s.faq).length > 0) && (
-            <section>
-              <h2>{t("Koʻp beriladigan savollar")}</h2>
-              {profile.services.filter((s) => readQa(s.faq).length > 0).map((s) => (
-                <div key={s.id} className="mt-4">
-                  <h3 data-user-content>{s.title}</h3>
-                  <ul className="mt-2 space-y-2">
-                    {readQa(s.faq).map((f, i) => (
-                      <li key={i}>
-                        <details className={cardClasses({ padding: "none" })}>
-                          <summary data-user-content className="min-h-11 px-4 py-3 font-semibold">{f.question}</summary>
-                          <p data-user-content className="whitespace-pre-line border-t border-line px-4 py-3 text-ink-soft">{f.answer}</p>
-                        </details>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </section>
-          )}
-
-          <section>
-            <h2>{t("Portfolio")}</h2>
-            {profile.portfolio.length === 0 ? (
-              <div className="mt-4"><EmptyState title={t("Portfolioga hali ish qoʻshilmagan")} description={t("Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.")} /></div>
-            ) : (
-              <ul className="mt-4 grid gap-5 sm:grid-cols-2">
-                {profile.portfolio.map((item) => (
-                  <li key={item.id} className={cardClasses({ padding: "none", className: "overflow-hidden" })}>
-                    {item.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" className="h-44 w-full border-b border-line object-cover" />
-                    ) : (
-                      <div className="relative h-44 overflow-hidden border-b border-line" aria-hidden="true">
-                        <div className="ikat absolute -inset-4" style={{ background: coverArt(item.id) }} />
-                      </div>
-                    )}
-                    <div className="p-4">
-                      <p className="font-bold">{item.title}</p>
-                      {item.videoUrl && (
-                        <a href={item.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className={`${buttonClasses({ variant: "link" })} mt-1 inline-block`}>
-                          {t("Videoni koʻrish")}
-                        </a>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section>
-            <h2>{t("Sharhlar")}</h2>
-            {reviews.length === 0 ? (
-              <div className="mt-4"><EmptyState title={t("Hali sharhlar yoʻq")} description={t("Sharhlar buyurtma yakunlangandan keyin shu yerda paydo boʻladi.")} /></div>
-            ) : (
-              <>
-              {/* How the shown reviews spread over the five marks. */}
-              <ul className="mt-4 max-w-sm space-y-1" aria-label={t("Baholar taqsimoti")}>
-                {[5, 4, 3, 2, 1].map((mark) => {
-                  const n = stars.find((s) => s.rating === mark)?._count._all ?? 0;
-                  return (
-                    <li key={mark} className="flex items-center gap-3 text-sm">
-                      <span className="w-16 shrink-0 text-ink-soft">{t("{n} yulduz", { n: mark })}</span>
-                      <span aria-hidden="true" className="h-2 flex-1 overflow-hidden rounded-full bg-paper-deep">
-                        <span className="block h-full rounded-full bg-star" style={{ width: `${starTotal ? (n / starTotal) * 100 : 0}%` }} />
-                      </span>
-                      <span className="w-8 shrink-0 text-right tabular-nums">{n}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-              <ul className="mt-4 space-y-4">
-                {reviews.map((r) => (
-                  <li key={r.id} className={cardClasses({ padding: "md" })}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold">{shortName(r.author.name)}</span>
-                      <Stars value={r.rating} />
-                    </div>
-                    <p className="mt-2 text-ink-soft">{r.comment}</p>
-                    <p className="mt-2 text-sm text-ink-mute">{formatDay(r.createdAt, locale)}</p>
-                    {r.reply ? (
-                      <div className="mt-3 border-l-2 border-line-strong pl-3">
-                        <p className="text-sm font-bold">{t("Ijodkor javobi")}</p>
-                        <p data-user-content className="mt-1 whitespace-pre-line text-ink-soft">{r.reply}</p>
-                      </div>
-                    ) : (
-                      isOwner && <ReviewReply reviewId={r.id} />
-                    )}
-                  </li>
-                ))}
-              </ul>
-              </>
-            )}
-          </section>
-        </div>
-
-        <aside className="space-y-4 lg:sticky lg:top-24">
-          <Card>
-            <h2 className="font-sans text-base tracking-normal">{t("Qisqacha")}</h2>
-            <dl className="mt-3 space-y-3">
-              {profile.equipment && (
-                <div>
-                  <dt className="text-sm font-semibold text-ink-soft">{t("Jihozlar")}</dt>
-                  <dd className="mt-0.5">{profile.equipment}</dd>
-                </div>
-              )}
-              {languages.length > 0 && (
-                <div>
-                  <dt className="text-sm font-semibold text-ink-soft">{t("Ish tillari")}</dt>
-                  <dd className="mt-0.5">{languages.join(", ")}</dd>
-                </div>
-              )}
-              <div>
-                <dt className="text-sm font-semibold text-ink-soft">{t("Boshlangʻich narx")}</dt>
-                <dd className="mt-0.5 font-bold">{formatPriceFrom(profile.startingPrice, locale)}</dd>
-              </div>
-            </dl>
-          </Card>
-          <Card tone="turquoise">
-            <h2 className="font-sans text-base tracking-normal">{t("Himoyalangan buyurtma")}</h2>
-            <p className="mt-2 text-[0.9375rem]">{t("Shartlar yozma kelishiladi. Toʻlov siz ishni qabul qilmaguncha ushlab turiladi.")}</p>
-          </Card>
-        </aside>
+        </Card>
+        <Card tone="turquoise">
+          <h2 className="font-sans text-base tracking-normal">{t("Himoyalangan buyurtma")}</h2>
+          <p className="mt-2 text-[0.9375rem]">{t("Shartlar yozma kelishiladi. Toʻlov siz ishni qabul qilmaguncha ushlab turiladi.")}</p>
+        </Card>
       </div>
+    </div>
+  );
+
+  return (
+    <Container size="2xl">
+      {/* From a wide screen, a side panel on the right (not for a creator, who sees no other creators). */}
+      <WithRail exclude={profile.slug}>
+        {/* Remembered for the home page's "seen lately" row (public profiles only, not one's own). */}
+        {approved && !isOwner && <RememberCreator slug={profile.slug} />}
+        {/* Only a public (approved) profile carries structured data. The rating is included only when real reviews are shown below. */}
+        {approved && (
+          <>
+            <JsonLd
+              data={creatorJsonLd({
+                slug: profile.slug,
+                name: profile.user.name,
+                headline: profile.headline,
+                bio: profile.bio,
+                city,
+                category,
+                languages,
+                services: profile.services.map((s) => ({ title: s.title, description: s.description, price: s.price })),
+                ratingAvg: profile.ratingAvg,
+                ratingCount: profile.ratingCount,
+                visibleReviews: reviews.length,
+              }, undefined, locale)}
+            />
+            <JsonLd
+              data={breadcrumbJsonLd([
+                { name: t("Bosh sahifa"), path: "/" },
+                { name: t("Ijodkorlarni toping"), path: "/search" },
+                { name: profile.user.name, path: `/providers/${profile.slug}` },
+              ], undefined, locale)}
+            />
+          </>
+        )}
+        {!approved && (
+          <div className="mb-6">
+            <Alert variant="info">
+              {noteBefore}<strong>{t(PROFILE_STATUS_LABEL[profile.status]).toLowerCase()}</strong>{noteAfter}
+            </Alert>
+          </div>
+        )}
+
+        {/* The hero: a soft blue glow behind the photo, the name with its seal, the place, the headline and three numbers. */}
+        <div className="relative isolate overflow-hidden rounded-hero border border-line-strong bg-surface">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10"
+            style={{
+              background:
+                "radial-gradient(44rem 22rem at 8% 0%, rgb(var(--c-cobalt) / var(--glow-hero)), transparent 70%), radial-gradient(28rem 16rem at 100% 100%, rgb(var(--c-saffron) / calc(var(--glow-hero) / 3)), transparent 70%)",
+            }}
+          />
+          <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
+            <Avatar name={profile.user.name} src={avatarUrl(profile.user)} size="2xl" className="ring-4 ring-cobalt/40" />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <h1>{profile.user.name}</h1>
+                {approved && <VerifiedMark label={t(PROFILE_STATUS_LABEL.APPROVED)} />}
+              </div>
+              <p className="mt-2 flex items-center gap-1.5 text-ink-soft">
+                <Icon name="pin" size={16} className="shrink-0 text-cobalt-dark" />
+                {city}
+                {profile.district ? `, ${profile.district}` : ""}
+              </p>
+              <p className="mt-2 max-w-2xl text-lg">{profile.headline}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <span className={tagClasses("cobalt")}>{category}</span>
+                {level > 0 && <span className={tagClasses("saffron")}>{t(LEVEL_LABEL[level as 1 | 2 | 3])}</span>}
+                {profile.ratingCount === 0 && <span className={tagClasses("saffron")}>{t("Yangi ijodkor")}</span>}
+              </div>
+              <dl className="mt-5 flex flex-wrap gap-x-10 gap-y-3">
+                {stats.map((stat) => (
+                  <div key={stat.label} className="flex flex-col">
+                    <dt className="order-2 text-sm text-ink-soft">{stat.label}</dt>
+                    <dd className="order-1 flex items-center gap-1.5 font-display text-2xl font-bold tabular-nums">
+                      {stat.value}
+                      {stat.star && <Icon name="star" size={20} className="fill-current text-star" />}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {/* The one action: the owner edits the page, anyone else may write to the creator. */}
+              {(isOwner || (canOrder && approved)) && (
+                <div className="mt-5 flex gap-2">
+                  {isOwner ? (
+                    <ButtonLink href="/dashboard/provider/profile/wizard" variant="secondary">{t("Profilni tahrirlash")}</ButtonLink>
+                  ) : (
+                    <ButtonLink
+                      href={viewer ? `/messages/new?to=${profile.userId}` : `/login?role=client&next=${encodeURIComponent(`/messages/new?to=${profile.userId}`)}`}
+                      variant="secondary"
+                    >
+                      {t("Xabar yozish")}
+                    </ButtonLink>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <ProfileTabs
+            label={t("Ijodkor sahifasi boʻlimlari")}
+            initial={firstTab}
+            tabs={[
+              { id: "portfolio", label: t("Portfolio"), panel: portfolioPanel },
+              { id: "services", label: t("Xizmatlar"), panel: servicesPanel },
+              { id: "reviews", label: t("Izohlar"), panel: reviewsPanel },
+              { id: "info", label: t("Maʼlumot"), panel: infoPanel },
+            ]}
+          />
+        </div>
+      </WithRail>
     </Container>
   );
 }
