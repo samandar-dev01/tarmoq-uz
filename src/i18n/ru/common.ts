@@ -6,6 +6,9 @@ export const common: Record<string, string> = {
   "Yuklanmoqda": "Загрузка",
   "Nimadir xato ketdi.": "Что-то пошло не так.",
   "Qayta urinish": "Повторить",
+  // The eye button inside a password box.
+  "Koʻrsatish": "Показать",
+  "Yashirish": "Скрыть",
   "Reyting: {value} / 5": "Рейтинг: {value} из 5",
   "Internet aloqasida muammo. Aloqani tekshirib, qayta urinib koʻring.": "Проблема с интернетом. Проверьте соединение и попробуйте ещё раз.",
   // The two ways in: the header's buttons, the sign-in headings and the wrong-door links.
