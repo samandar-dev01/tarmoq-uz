@@ -9,7 +9,7 @@ import { Container } from "@/components/ui/Container";
 export const metadata = { title: "Maxfiylik siyosati", description: "Tarmoq.uz qanday maʼlumotlarni yigʻadi, nima uchun va kimga koʻrsatadi." };
 
 const CONTACT_EMAIL = "theaccofsamandar@gmail.com";
-const UPDATED = "2026-yil 29-noyabr";
+const UPDATED = "2026-yil 2-dekabr";
 
 type Section = { title: string; text?: string[]; items?: string[]; after?: string[] };
 
@@ -51,7 +51,8 @@ const SECTIONS: Section[] = [
       "mijoz va ijodkorni bogʻlash, buyurtma, toʻlov va pul oʻtkazish jarayonini yuritish;",
       "saytni firibgarlik va ruxsatsiz kirishdan himoya qilish;",
       "yangi ijodkor profili tekshiruvga yuborilganda sayt maʼmuriyatini Telegram orqali xabardor qilish (ijodkorning ismi va shahri yuboriladi);",
-      "Telegramni ulagan ijodkorni buyurtmadagi voqealar haqida xabardor qilish (voqea turi, paket nomi va buyurtma sahifasiga havola yuboriladi).",
+      "Telegramni ulagan ijodkorni buyurtmadagi voqealar haqida xabardor qilish (voqea turi, paket nomi va buyurtma sahifasiga havola yuboriladi);",
+      "toʻlovlar sayt orqali oʻtishi va sayt qoidalari saqlanishi uchun xabarlarni avtomatik tekshirish: xabarda telefon raqami, karta raqami, Telegram yoki boshqa aloqa nomi, toʻlov soʻzlari boʻlsa, xabar belgilanadi, belgilangan suhbatlarni esa sayt maʼmuriyati koʻrib chiqadi.",
     ],
     after: ["Google orqali olingan maʼlumotlar faqat tizimga kirish va hisob yaratish uchun ishlatiladi, boshqa maqsadda ishlatilmaydi va sotilmaydi."],
   },
@@ -59,8 +60,8 @@ const SECTIONS: Section[] = [
     title: "Maʼlumotlarni kim koʻra oladi",
     items: [
       "Hamma: ijodkorning ochiq profili (ismi, sarlavhasi, tavsifi, shahari, narxi, portfoliosi va sharhlari).",
-      "Buyurtma ishtirokchilari: shu buyurtma doirasidagi xabarlar va fayllarni mijoz va ijodkor koʻradi.",
-      "Sayt maʼmuriyati: buyurtmalar, toʻlovlar va pul oʻtkazish uchun zarur maʼlumotlarni, shu jumladan ijodkorning karta maʼlumotlarini koʻradi.",
+      "Buyurtma ishtirokchilari: suhbatdagi xabarlarni va shu buyurtma doirasidagi fayllarni mijoz va ijodkor koʻradi.",
+      "Sayt maʼmuriyati: buyurtmalar, toʻlovlar va pul oʻtkazish uchun zarur maʼlumotlarni, shu jumladan ijodkorning karta maʼlumotlarini koʻradi. Maʼmuriyat belgilangan suhbatlarni (yuqoridagi sabab uchun) oʻqishi mumkin. Suhbat belgilanganda maʼmuriyatga Telegramda xabarnoma boradi, unda xabar matni boʻlmaydi: faqat nima topilgani (masalan, telefon raqami) va suhbatga havola.",
       "Xizmat koʻrsatuvchilar: sayt Render xostingida ishlaydi, maʼlumotlar bazasi va fayllar Supabase xizmatida saqlanadi, Google orqali kirish uchun Google, maʼmuriyat va ijodkor xabarnomalari uchun Telegram ishlatiladi. Email xatlari yoqilgan boʻlsa, ular Resend xizmati orqali yuboriladi. Onlayn karta toʻlovi yoqilgan boʻlsa, toʻlov Whop xizmati sahifasida amalga oshiriladi: karta maʼlumotlari Whop’ga kiritiladi va bizga yetib kelmaydi, biz Whop’ga summa hamda buyurtmaning ichki raqamlarini yuboramiz.",
     ],
     after: ["Maʼlumotlaringizni sotmaymiz va reklama uchun uchinchi tomonlarga bermaymiz."],

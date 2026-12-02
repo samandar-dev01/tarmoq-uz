@@ -1,0 +1,96 @@
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { requirePageRole } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
+import { formatMoment } from "@/lib/format";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Card, tagClasses } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { FlagTags, ROLE_WORD } from "@/components/admin/ChatFlagTags";
+
+export const metadata = { title: "Admin: suhbat" };
+const SHOWN = 500;
+
+/**
+ * One chat, read-only, for the admin. The admin is not one of the two people in it, so this page does NOT use the chat
+ * endpoints or markRead: opening it marks nothing as read for them. Every real opening is written to the audit log
+ * (CHAT_VIEWED), so the owner can see who read which chat. The text is printed as plain text (React escapes it); it is
+ * never written to a log.
+ */
+export default async function AdminChat(props: { params: Promise<{ id: string }> }) {
+  const admin = await requirePageRole("ADMIN");
+  const { id } = await props.params;
+
+  // A prefetch (the browser loading the page ahead of a click, which may also happen on hover) is not a reading: it must
+  // leave no audit row and read no messages. Links to this page also say prefetch={false}.
+  if ((await headers()).has("next-router-prefetch")) return null;
+
+  const conversation = await prisma.conversation.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      userA: { select: { name: true, email: true, role: true, isActive: true } },
+      userB: { select: { name: true, email: true, role: true, isActive: true } },
+      order: { select: { id: true, service: { select: { title: true } } } },
+    },
+  });
+  if (!conversation) notFound();
+
+  await logAudit({ actorId: admin.id, action: "CHAT_VIEWED", entity: "Conversation", entityId: id });
+
+  const latest = await prisma.message.findMany({
+    where: { conversationId: id },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: SHOWN,
+    select: { id: true, body: true, flags: true, createdAt: true, sender: { select: { name: true } } },
+  });
+  const messages = latest.reverse();
+
+  return (
+    <>
+      <h1>Suhbat</h1>
+      <p className="mt-2"><ButtonLink href="/admin/chats" variant="link" className="text-sm">Hamma suhbatlar</ButtonLink></p>
+
+      <Card className="mt-6">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {[conversation.userA, conversation.userB].map((u) => (
+            <div key={u.email} className="min-w-0">
+              <p className="font-bold">{u.name} <span className="font-normal text-ink-soft">({ROLE_WORD[u.role] ?? u.role})</span></p>
+              <p className="break-all text-sm text-ink-soft">{u.email}</p>
+              <p className="mt-1"><span className={tagClasses(u.isActive ? "turquoise" : "pomegranate")}>{u.isActive ? "faol" : "oʻchirilgan"}</span></p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-ink-soft">
+          {conversation.order ? (
+            <>Buyurtma: <ButtonLink href={`/orders/${conversation.order.id}`} variant="link" className="font-bold">{conversation.order.service.title}</ButtonLink></>
+          ) : (
+            "Buyurtmasiz suhbat"
+          )}
+        </p>
+        <p className="mt-2 text-sm text-ink-soft">
+          Ijodkorni toʻxtatish: <ButtonLink href="/admin/providers" variant="link">Ijodkorlar sahifasida</ButtonLink>
+        </p>
+      </Card>
+
+      {latest.length === SHOWN && <p className="mt-4 text-sm text-ink-mute">Faqat oxirgi {SHOWN} ta xabar koʻrsatilmoqda.</p>}
+      <div className="mt-6 space-y-3">
+        {messages.length === 0 ? (
+          <EmptyState title="Bu suhbatda hozircha xabarlar yoʻq" />
+        ) : (
+          messages.map((m) => (
+            <Card key={m.id} tone={m.flags.length > 0 ? "saffron" : "white"} padding="sm" data-testid="chat-message" data-marked={m.flags.length > 0 ? "true" : undefined}>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-bold">{m.sender.name}</p>
+                <span className="text-sm text-ink-mute">{formatMoment(m.createdAt)}</span>
+                <FlagTags flags={m.flags} />
+              </div>
+              <p className="mt-2 whitespace-pre-wrap break-words">{m.body}</p>
+            </Card>
+          ))
+        )}
+      </div>
+    </>
+  );
+}

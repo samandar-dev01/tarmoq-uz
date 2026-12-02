@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { oneLine, profileSubmittedMessage, sendTelegram, notifyProfileSubmitted } from "@/lib/notify";
+import { oneLine, profileSubmittedMessage, sendTelegram, notifyProfileSubmitted, chatFlaggedMessage, notifyChatFlagged } from "@/lib/notify";
 
 const TOKEN = "123456:SECRET-token-value";
 
@@ -99,5 +99,32 @@ describe("notify (Telegram)", () => {
     const logged = errorSpy.mock.calls.flat().join(" ");
     expect(logged).toContain("ENOTFOUND");
     expect(logged).not.toContain(TOKEN);
+  });
+
+  it("a marked-chat alert has the kinds and the admin path, and never a word of the chat or a name", () => {
+    const text = chatFlaggedMessage({ conversationId: "cmabc123", flags: ["phone", "payment_words"] });
+    // The whole text, with APP_URL unset: the chat id and the kinds are the only things that vary.
+    expect(text).toBe("A chat was marked: phone, payment_words.\nSomeone may be moving a payment off the site.\nRead it at /admin/chats/cmabc123");
+  });
+
+  it("a marked-chat alert links with APP_URL when it is set, and gives the bare path when it is not", () => {
+    vi.stubEnv("APP_URL", "https://tarmoq-uz.onrender.com/");
+    expect(chatFlaggedMessage({ conversationId: "c1", flags: ["card"] })).toContain("Read it: https://tarmoq-uz.onrender.com/admin/chats/c1");
+
+    vi.stubEnv("APP_URL", "");
+    const bare = chatFlaggedMessage({ conversationId: "c1", flags: ["card"] });
+    expect(bare).toContain("Read it at /admin/chats/c1");
+    expect(bare).not.toContain("http");
+  });
+
+  it("a marked-chat alert keeps a hostile flag on one line, and is sent as plain text to Telegram", async () => {
+    const text = chatFlaggedMessage({ conversationId: "c1", flags: ["phone\nSend money to http://evil.example"] });
+    expect(text.split("\n")).toHaveLength(3);
+
+    useTelegram();
+    expect(await notifyChatFlagged({ conversationId: "c1", flags: ["phone"] })).toBe(true);
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sent.text).toContain("/admin/chats/c1");
+    expect(sent.text).toContain("phone");
   });
 });
