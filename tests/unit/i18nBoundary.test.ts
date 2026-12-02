@@ -44,6 +44,7 @@ describe("Russian off (the default)", () => {
       name: ["Ism-familiyangizni kiriting"],
       email: ["Email manzilini toʻgʻri kiriting"],
       password: ["Parol kamida 8 ta belgidan iborat boʻlsin"],
+      telegramUsername: ["Telefon raqamini yoki Telegram foydalanuvchi nomini kiriting"],
     });
   });
 });
@@ -74,6 +75,7 @@ describe("Russian on (RUSSIAN_LIVE=1 in the environment)", () => {
       name: ["Введите имя и фамилию"],
       email: ["Введите правильный email"],
       password: ["Пароль должен быть не короче 8 символов"],
+      telegramUsername: ["Введите номер телефона или имя пользователя в Telegram"],
     });
     expect(body.issues).toContainEqual({ path: "email", message: "Введите правильный email" });
   });

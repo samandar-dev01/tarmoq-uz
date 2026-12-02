@@ -20,6 +20,8 @@ export const errors: Record<string, string> = {
   "Email manzilini toʻgʻri kiriting": "Введите правильный email",
   "Parol kamida 8 ta belgidan iborat boʻlsin": "Пароль должен быть не короче 8 символов",
   "Telefon raqamini toʻgʻri kiriting": "Введите правильный номер телефона",
+  "Telegram foydalanuvchi nomini toʻgʻri kiriting": "Введите правильное имя пользователя в Telegram",
+  "Telefon raqamini yoki Telegram foydalanuvchi nomini kiriting": "Введите номер телефона или имя пользователя в Telegram",
   "Parolni kiriting": "Введите пароль",
   // ---- Everything else the API says (later branches check these against their pages and add what is missing) ----
   "Topilmadi.": "Не найдено.",

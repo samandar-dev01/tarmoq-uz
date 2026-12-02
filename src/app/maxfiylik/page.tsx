@@ -24,7 +24,7 @@ const SECTIONS: Section[] = [
   {
     title: "Qanday maʼlumotlarni yigʻamiz",
     items: [
-      "Hisob: ism-familiya, email manzil, telefon raqami (ixtiyoriy) va parol. Parol ochiq koʻrinishda saqlanmaydi, faqat shifrlangan (hash) koʻrinishda.",
+      "Hisob: ism-familiya, email manzil, telefon raqami va/yoki Telegram foydalanuvchi nomi (kamida bittasi) va parol. Parol ochiq koʻrinishda saqlanmaydi, faqat shifrlangan (hash) koʻrinishda.",
       "Google orqali kirsangiz: Google bizga faqat ismingizni, tasdiqlangan email manzilingizni va Google hisobingizning ichki identifikatorini beradi. Biz Google parolingizni koʻrmaymiz, Gmail, kontaktlar, Google Drive yoki boshqa maʼlumotlaringizga kirmaymiz va rasmingizni saqlamaymiz.",
       "Ijodkorlar: ochiq profil (sarlavha, tavsif, shahar, uskunalar, tillar, boshlangʻich narx, portfolio havolalari va rasmlari) hamda pul oʻtkazish uchun karta egasining ismi va karta raqami. Karta raqami shifrlangan holda saqlanadi, ochiq koʻrinishda faqat oxirgi 4 raqami qoladi.",
       "Buyurtmalar: buyurtma shartlari, xabarlar, yuklangan fayllar (masalan, tayyor video), sharhlar va mijoz toʻlov tasdigʻi sifatida yuklagan chek rasmi.",

@@ -31,7 +31,7 @@ async function signedIn(base: string, email: string): Promise<APIRequestContext>
 async function registered(base: string, role: "CLIENT" | "PROVIDER", name = "E2E Tester") {
   const ctx = await pwRequest.newContext({ baseURL: base });
   const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@example.test`;
-  const res = await ctx.post("/api/auth/register", { data: { name, email, password: "Passw0rd!x", role } });
+  const res = await ctx.post("/api/auth/register", { data: { name, email, phone: "+998 90 123 45 67", password: "Passw0rd!x", role } });
   if (!res.ok()) throw new Error(`Register failed: HTTP ${res.status()}`);
   return { ctx, email };
 }

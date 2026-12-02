@@ -43,6 +43,7 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
           name: f.get("name"),
           email: f.get("email"),
           phone: f.get("phone"),
+          telegramUsername: f.get("telegramUsername"),
           password: f.get("password"),
           role,
         }),
@@ -90,7 +91,10 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
       )}
       <Field label={t("Ism-familiya")} name="name" autoComplete="name" required error={fieldErrors.name?.[0]} />
       <Field label={t("Email")} name="email" type="email" autoComplete="email" required error={fieldErrors.email?.[0]} />
-      <Field label={t("Telefon (ixtiyoriy)")} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" error={fieldErrors.phone?.[0]} />
+      {/* One of the two is required (checked by the server, which says so under the Telegram field): the form is noValidate. */}
+      <p className="-mb-2 text-sm text-ink-soft">{t("Telefon raqami yoki Telegram foydalanuvchi nomi: kamida bittasini kiriting.")}</p>
+      <Field label={t("Telefon")} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" error={fieldErrors.phone?.[0]} />
+      <Field label={t("Telegram foydalanuvchi nomi")} name="telegramUsername" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="@foydalanuvchi" error={fieldErrors.telegramUsername?.[0]} />
       <Field label={t("Parol")} name="password" type="password" autoComplete="new-password" required minLength={8} hint={t("Kamida 8 ta belgi")} error={fieldErrors.password?.[0]} />
       <Button type="submit" size="lg" loading={loading} disabled={!ready} className="w-full">
         {loading ? t("Yaratilmoqda…") : t("Roʻyxatdan oʻtish")}

@@ -27,6 +27,7 @@ export const POST = handle(async (req) => {
       name: input.name,
       email: input.email,
       phone: input.phone,
+      telegramUsername: input.telegramUsername,
       role: input.role, // validated: CLIENT or PROVIDER only
       passwordHash: await hashPassword(input.password),
     },
