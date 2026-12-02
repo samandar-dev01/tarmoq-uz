@@ -29,9 +29,12 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <DrawerProvider>
       <div className="min-h-screen xl:flex">
-        <SidebarFrame label={t("Yon menyu")}>
-          <Sidebar viewer={user} unreadMessages={unread?.messages ?? 0} t={t} locale={locale} />
-        </SidebarFrame>
+        {/* The sign-in and sign-up pages are bare: the logo, the form and the footer. No menu, no Premium card, no search. */}
+        <HideOnAuthPages>
+          <SidebarFrame label={t("Yon menyu")}>
+            <Sidebar viewer={user} unreadMessages={unread?.messages ?? 0} t={t} locale={locale} />
+          </SidebarFrame>
+        </HideOnAuthPages>
         <ShellColumn>
           <TopBar user={user} unread={unread} theme={theme} locale={locale} t={t} />
           {/* A visitor on a phone: sign in and sign up in plain view, not only behind the menu. It scrolls away with the page,

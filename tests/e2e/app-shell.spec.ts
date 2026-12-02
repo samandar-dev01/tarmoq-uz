@@ -54,6 +54,42 @@ test.describe("the side menu", () => {
   });
 });
 
+test.describe("the sign-in and sign-up pages are bare", () => {
+  for (const path of ["/login?role=client", "/login?role=provider", "/register?role=client"]) {
+    test(`${path}: the logo and the form, with no menu, no Premium card, no search and no second pair of sign-in buttons`, async ({ page }) => {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await settled(page);
+      await expect(sideMenu(page)).toHaveCount(0);
+      await expect(page.getByRole("region", { name: "Premium obuna" })).toHaveCount(0);
+      await expect(page.getByRole("search")).toHaveCount(0);
+      await expect(page.locator("header").getByRole("link", { name: /sifatida kirish$/ })).toHaveCount(0);
+      await expect(page.locator("header").getByRole("link", { name: "Tarmoq.uz: bosh sahifa" })).toBeVisible();
+      await expect(page.locator("header").getByRole("button", { name: /rejimga oʻtish$/ })).toBeVisible(); // the colour-scheme button stays
+      await expect(page.locator("main form")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
+    });
+  }
+
+  test("on a phone there is no Menyu button there either, and the logo is in the bar", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/login?role=client");
+    await settled(page);
+    await expect(menuButton(page)).toHaveCount(0);
+    await expect(page.locator("header").getByRole("link", { name: "Tarmoq.uz: bosh sahifa" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test("every other page still has the menu", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    for (const path of ["/", "/search", "/forgot"]) {
+      await page.goto(path);
+      await settled(page);
+      await expect(sideMenu(page), path).toBeVisible();
+    }
+  });
+});
+
 test.describe("the panel on the right", () => {
   test("a client sees a quick order card and the top creators on the cabinet, from a wide screen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -76,6 +112,10 @@ test.describe("the panel on the right", () => {
     await settled(page);
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).locator(`a[href="${PROFILE}"]`)).toHaveCount(0);
+    // The packages are how you order from this creator; a second "Buyurtma berish" leading to the list would mean something else.
+    await expect(panel(page).getByText("Tez buyurtma")).toHaveCount(0);
+    await expect(panel(page).getByRole("link", { name: /Buyurtma berish/ })).toHaveCount(0);
+    await expect(panel(page).getByText("Top ijodkorlar")).toBeVisible();
   });
 
   test("below the width where it fits, the page is drawn without it", async ({ page }) => {
@@ -109,7 +149,8 @@ test.describe("a creator's page: hero and tabs", () => {
     await settled(page);
     await expect(page.getByRole("heading", { level: 1, name: "Jasur Karimov" })).toBeVisible();
     for (const label of ["Sharhlar", "Bajarilgan ishlar", "Reyting"]) await expect(page.getByRole("term").filter({ hasText: label })).toBeVisible();
-    await expect(page.getByRole("img", { name: "Tasdiqlangan" })).toBeVisible();
+    // No blue tick: every public creator is approved, so it would tell nothing (and read as "identity checked").
+    await expect(page.getByRole("img", { name: "Tasdiqlangan" })).toHaveCount(0);
     await expect(tab(page, "Xizmatlar")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("heading", { name: "Paketlar", exact: true })).toBeVisible();
   });

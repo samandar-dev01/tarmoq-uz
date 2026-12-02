@@ -20,10 +20,12 @@ const TOP_COUNT = 3;
  * A page with a side panel on the right: a quick way to start an order and the best-rated creators. A page opts in by wrapping
  * its content in this (inside its `Container`); `exclude` is the slug of the creator whose page it is, so the list never shows
  * them next to themselves. The panel only appears from the `rail` width (tailwind.config.ts); below it the page is drawn
- * as it was. It is not drawn at all for someone who does not see other creators (a creator) or works from the admin area (an
+ * as it was. `quickOrder={false}` leaves out the "Tez buyurtma" card: on a creator's page the packages are the way to order from
+ * that creator, and a second "Buyurtma berish" that leads to the creator list would say the same words and mean something else.
+ * It is not drawn at all for someone who does not see other creators (a creator) or works from the admin area (an
  * admin): they get the page itself, with no empty column.
  */
-export async function WithRail({ children, exclude }: { children: ReactNode; exclude?: string }) {
+export async function WithRail({ children, exclude, quickOrder = true }: { children: ReactNode; exclude?: string; quickOrder?: boolean }) {
   const user = await getCurrentUser();
   if (!canBrowseCreators(user) || user?.role === "ADMIN") return <>{children}</>;
   const locale = await getLocale();
@@ -33,18 +35,20 @@ export async function WithRail({ children, exclude }: { children: ReactNode; exc
     <div className="rail:grid rail:grid-cols-[minmax(0,1fr)_20rem] rail:items-start rail:gap-8">
       <div className="min-w-0">{children}</div>
       <aside aria-label={t("Yon panel")} className="hidden space-y-5 rail:sticky rail:top-24 rail:block">
-        <section className={cardClasses({ tone: "ink", padding: "md", radius: "hero" })}>
-          <p className="flex items-center gap-2 font-display text-lg font-bold">
-            <Icon name="bolt" className="text-saffron-deep" />
-            {t("Tez buyurtma")}
-          </p>
-          <p className="mt-2 text-[0.9375rem] text-ink-soft">{t("Kerakli xizmatni tanlang va buyurtma qoldiring")}</p>
-          <ButtonLink href={localHref(locale, "/search")} size="lg" className="mt-4 w-full">
-            <Icon name="plus" size={18} />
-            {t("Buyurtma berish")}
-            <Icon name="arrow-right" size={18} />
-          </ButtonLink>
-        </section>
+        {quickOrder && (
+          <section className={cardClasses({ tone: "ink", padding: "md", radius: "hero" })}>
+            <p className="flex items-center gap-2 font-display text-lg font-bold">
+              <Icon name="bolt" className="text-saffron-deep" />
+              {t("Tez buyurtma")}
+            </p>
+            <p className="mt-2 text-[0.9375rem] text-ink-soft">{t("Kerakli xizmatni tanlang va buyurtma qoldiring")}</p>
+            <ButtonLink href={localHref(locale, "/search")} size="lg" className="mt-4 w-full">
+              <Icon name="plus" size={18} />
+              {t("Buyurtma berish")}
+              <Icon name="arrow-right" size={18} />
+            </ButtonLink>
+          </section>
+        )}
         {top.length > 0 && (
           <section className={cardClasses({ padding: "md", radius: "hero" })}>
             <div className="flex items-baseline justify-between gap-3">

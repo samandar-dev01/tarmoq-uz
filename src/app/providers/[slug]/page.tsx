@@ -32,7 +32,6 @@ import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Stars } from "@/components/ui/Stars";
-import { VerifiedMark } from "@/components/ui/VerifiedMark";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ package?: string | string[] }> };
 
@@ -332,7 +331,7 @@ export default async function ProviderPage(props: Props) {
   return (
     <Container size="2xl">
       {/* From a wide screen, a side panel on the right (not for a creator, who sees no other creators). */}
-      <WithRail exclude={profile.slug}>
+      <WithRail exclude={profile.slug} quickOrder={false}>
         {/* Remembered for the home page's "seen lately" row (public profiles only, not one's own). */}
         {approved && !isOwner && <RememberCreator slug={profile.slug} />}
         {/* Only a public (approved) profile carries structured data. The rating is included only when real reviews are shown below. */}
@@ -383,10 +382,7 @@ export default async function ProviderPage(props: Props) {
           <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
             <Avatar name={profile.user.name} src={avatarUrl(profile.user)} size="2xl" className="ring-4 ring-cobalt/40" />
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <h1>{profile.user.name}</h1>
-                {approved && <VerifiedMark label={t(PROFILE_STATUS_LABEL.APPROVED)} />}
-              </div>
+              <h1>{profile.user.name}</h1>
               <p className="mt-2 flex items-center gap-1.5 text-ink-soft">
                 <Icon name="pin" size={16} className="shrink-0 text-cobalt-dark" />
                 {city}

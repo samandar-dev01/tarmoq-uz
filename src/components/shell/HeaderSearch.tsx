@@ -4,6 +4,9 @@ import { Icon } from "@/components/ui/Icon";
 import { useLocale } from "@/i18n/client";
 import { localHref, stripLocalePrefix } from "@/i18n/paths";
 
+// The sign-in and sign-up pages are bare: nothing to search from there.
+const BARE = ["/login", "/register"];
+
 /**
  * The wide search field in the top bar: a plain form that opens the search page with what was typed (`q`, the same word the
  * search page reads). Not drawn on the home page and the search page, which already have their own search field, and only drawn
@@ -12,7 +15,7 @@ import { localHref, stripLocalePrefix } from "@/i18n/paths";
 export function HeaderSearch({ label, placeholder }: { label: string; placeholder: string }) {
   const path = stripLocalePrefix(usePathname());
   const locale = useLocale();
-  if (path === "/" || path === "/search") return null;
+  if (path === "/" || path === "/search" || BARE.includes(path)) return null;
   return (
     <form role="search" action={localHref(locale, "/search")} method="get" className="hidden min-w-0 max-w-xl flex-1 xl:block">
       <label className="relative block">

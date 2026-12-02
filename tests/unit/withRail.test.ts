@@ -59,6 +59,14 @@ describe("WithRail (the panel on the right of a page)", () => {
     expect(hrefs.filter((h) => h.startsWith("/providers/"))).toHaveLength(3); // three rows, not all four
   });
 
+  it("can leave out the quick-order card (a creator's page) and still lists the top creators", async () => {
+    viewer.current = { role: "CLIENT" };
+    const { text, hrefs } = collect(await WithRail({ children: PAGE, quickOrder: false }));
+    expect(text).not.toContain("Tez buyurtma");
+    expect(text).toContain("Top ijodkorlar");
+    expect(hrefs.filter((h) => h.startsWith("/providers/"))).toHaveLength(3);
+  });
+
   it("leaves out the creator whose page it is", async () => {
     viewer.current = { role: "CLIENT" };
     const out = await WithRail({ children: PAGE, exclude: "a-one" });
