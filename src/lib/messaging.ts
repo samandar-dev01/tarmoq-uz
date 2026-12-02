@@ -1,7 +1,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { HttpError } from "./errors";
+import { ALERT_FLAGS, hasAlertFlag } from "./chatFlags";
 import { notifyOrder } from "./notifications";
+import { notifyChatFlagged } from "./notify";
 import type { NoticeKind } from "./notificationsPure";
 
 /** An order event: a line in the order's conversation, and a notification of its kind for the others on the order. */
@@ -10,6 +12,20 @@ export async function postOrderMessage(orderId: string, senderId: string, body: 
   if (!conversation) return;
   await db.message.create({ data: { conversationId: conversation.id, senderId, body: body.slice(0, 2000) } });
   await notifyOrder(orderId, senderId, kind, db);
+}
+
+/**
+ * Tells the owner on Telegram that a chat was marked, once per chat: only when this is the first message in it with a
+ * contact or payment sign (a link alone does not count). Never throws and is never awaited by the sender's request.
+ */
+export async function alertOnFirstFlag(conversationId: string, messageId: string, flags: string[]) {
+  try {
+    if (!hasAlertFlag(flags)) return;
+    const earlier = await prisma.message.count({ where: { conversationId, id: { not: messageId }, flags: { hasSome: ALERT_FLAGS } } });
+    if (earlier === 0) await notifyChatFlagged({ conversationId, flags });
+  } catch (err) {
+    console.error(`[chat] flag alert failed: ${err instanceof Error ? err.name : "unknown"}`);
+  }
 }
 
 export async function getParticipantConversation(conversationId: string, userId: string) {
