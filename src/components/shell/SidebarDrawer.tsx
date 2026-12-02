@@ -94,6 +94,7 @@ export function SidebarFrame({ label, children }: { label: string; children: Rea
   const frame = useRef<HTMLElement | null>(null);
   useEffect(() => {
     // Opening puts the keyboard on the cross, so Tab stays inside the drawer (the page behind is inert, see ShellColumn).
+    // This works because the open drawer is visible at once (see the classes below): a hidden thing cannot take focus.
     if (open) frame.current?.querySelector<HTMLElement>("[data-drawer-close]")?.focus();
   }, [open]);
   return (
@@ -106,8 +107,12 @@ export function SidebarFrame({ label, children }: { label: string; children: Rea
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOpen(false);
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface transition-[transform,visibility] duration-200 ease-snap xl:visible xl:sticky xl:top-0 xl:h-screen xl:w-64 xl:max-w-none xl:shrink-0 xl:translate-x-0 ${
-          open ? "visible translate-x-0 shadow-lift-lg" : "invisible -translate-x-full"
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-line bg-surface duration-200 ease-snap xl:visible xl:sticky xl:top-0 xl:h-screen xl:w-64 xl:max-w-none xl:shrink-0 xl:translate-x-0 ${
+          // The transition used is the one of the state being moved INTO: opening slides only (so the drawer is visible, and can
+          // take focus, from the first moment); closing keeps it visible until it has slid out, then hides it from Tab and readers.
+          open
+            ? "visible translate-x-0 shadow-lift-lg [transition-property:transform]"
+            : "invisible -translate-x-full [transition-property:transform,visibility]"
         }`}
       >
         {children}
