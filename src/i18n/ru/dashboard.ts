@@ -71,7 +71,7 @@ export const dashboard: Record<string, string> = {
   "Orqaga": "Назад",
   "Sarlavha": "Заголовок",
   "Masalan: reels, tadbirlar va toʻylar uchun mobilograf": "Например: мобильный видеограф для Reels, мероприятий и свадеб",
-  "Oʻzingiz haqingizda": "О себе",
+  "Oʻzingiz haqingizda (ixtiyoriy)": "О себе (необязательно)",
   "Tajribangiz, uslubingiz va mijozlar nimani kutishi mumkin.": "Ваш опыт, стиль и то, чего могут ожидать заказчики.",
   "Tanlang…": "Выберите…",
   "Saqlash va davom etish": "Сохранить и продолжить",

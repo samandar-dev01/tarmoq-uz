@@ -23,7 +23,8 @@ const optionalUrl = z.preprocess((v) => (v === "" || v == null ? undefined : v),
 
 const step1 = z.object({
   headline: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(100, "100 ta belgidan oshmasin"),
-  bio: z.string().trim().min(40, "Mijozlarga oʻzingiz haqingizda koʻproq yozing (kamida 40 ta belgi)").max(2000),
+  // Optional: a creator may leave it empty (an empty string is stored).
+  bio: z.string().trim().max(2000),
   categoryId: z.string().min(1, "Yoʻnalishni tanlang"),
 });
 const step2 = z.object({

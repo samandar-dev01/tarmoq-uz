@@ -114,7 +114,6 @@ export const errors: Record<string, string> = {
   "Havolani toʻgʻri kiriting": "Введите правильную ссылку",
   "Havola https:// bilan boshlanishi kerak": "Ссылка должна начинаться с https://",
   "100 ta belgidan oshmasin": "Не длиннее 100 символов",
-  "Mijozlarga oʻzingiz haqingizda koʻproq yozing (kamida 40 ta belgi)": "Расскажите заказчикам о себе подробнее (не менее 40 символов)",
   "Yoʻnalishni tanlang": "Выберите направление",
   "Shaharni tanlang": "Выберите город",
   "Kamida bitta tilni tanlang": "Выберите хотя бы один язык",

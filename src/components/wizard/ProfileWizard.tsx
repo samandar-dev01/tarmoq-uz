@@ -142,7 +142,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
           <form onSubmit={(e) => next(e, 1, { headline, bio, categoryId })} noValidate>
             <div className="space-y-5">
               <Field label={t("Sarlavha")} value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={t("Masalan: reels, tadbirlar va toʻylar uchun mobilograf")} error={fe("headline")} />
-              <Field as="textarea" label={t("Oʻzingiz haqingizda")} rows={6} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t("Tajribangiz, uslubingiz va mijozlar nimani kutishi mumkin.")} error={fe("bio")} />
+              <Field as="textarea" label={t("Oʻzingiz haqingizda (ixtiyoriy)")} rows={6} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t("Tajribangiz, uslubingiz va mijozlar nimani kutishi mumkin.")} error={fe("bio")} />
               <Field as="select" label={t("Yoʻnalish")} value={categoryId} onChange={(e) => setCategoryId(e.target.value)} error={fe("categoryId")}>
                 <option value="">{t("Tanlang…")}</option>
                 {categoryOptions.map((c) => <option key={c.id} value={c.id}>{categoryName(locale, c)}</option>)}

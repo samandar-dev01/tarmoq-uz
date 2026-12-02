@@ -217,10 +217,12 @@ export default async function ProviderPage(props: Props) {
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[1fr_19rem] lg:items-start">
         <div className="min-w-0 space-y-12">
-          <section>
-            <h2>{t("Ijodkor haqida")}</h2>
-            <p className="mt-3 max-w-2xl whitespace-pre-line text-[1.0625rem] leading-7 text-ink-soft">{profile.bio}</p>
-          </section>
+          {profile.bio.trim() && (
+            <section>
+              <h2>{t("Ijodkor haqida")}</h2>
+              <p className="mt-3 max-w-2xl whitespace-pre-line text-[1.0625rem] leading-7 text-ink-soft">{profile.bio}</p>
+            </section>
+          )}
 
           <section>
             <h2>{t("Paketlar")}</h2>
