@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { StatTile } from "@/components/ui/StatTile";
+import { WithRail } from "@/components/shell/WithRail";
 import { OrderList } from "@/components/orders/OrderList";
 
 export async function generateMetadata() {
@@ -27,7 +28,9 @@ export default async function ClientDashboard() {
   const completed = orders.filter((o) => o.status === "COMPLETED").length;
 
   return (
-    <Container size="xl">
+    <Container size="2xl">
+      {/* From a wide screen, a side panel on the right: start an order, and the best-rated creators. */}
+      <WithRail>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1>{t("Salom, {name}!", { name: user.name.split(" ")[0]! })}</h1>
         <ButtonLink href="/search" size="lg">{t("Ijodkor topish")}</ButtonLink>
@@ -54,6 +57,7 @@ export default async function ClientDashboard() {
           }))}
         />
       )}
+      </WithRail>
     </Container>
   );
 }

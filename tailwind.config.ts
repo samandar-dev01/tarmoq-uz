@@ -11,6 +11,9 @@ export default {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
+      // The width from which a page's right-hand panel fits (WithRail): the side menu (16rem) plus a 1104px page with a 20rem panel.
+      // Not mixed with `2xl:` on one element, because Tailwind writes custom screens after the built-in ones.
+      screens: { rail: "1360px" },
       colors: {
         // `ink` is the foreground (light on the dark scheme, dark on the light one); `paper` is the page ground,
         // `surface` an elevated card, `paper-deep` a hover or recessed state.
