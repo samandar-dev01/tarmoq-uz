@@ -287,23 +287,24 @@ test.describe("signed in", () => {
 test.describe("on a phone (390 px wide)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test("the toggle is visible next to Menyu, not inside it, and works for signed-out and signed-in visitors (next to the account menu once signed in)", async ({ page, context }) => {
+  test("the toggle is visible in the bar, not inside the side-menu drawer, and works for signed-out and signed-in visitors (next to the account menu once signed in)", async ({ page, context }) => {
     await page.goto("/");
     await settled(page);
-    const menu = page.locator("header summary", { hasText: "Menyu" });
+    // On a phone the side menu is a drawer, opened with the "Menyu" button at the left of the bar.
+    const menu = page.locator("header").getByRole("button", { name: "Menyu", exact: true });
     await expect(menu).toBeVisible();
     await expect(toggle(page)).toBeVisible();
-    // It is not in the folded menu: it is outside the <details>.
-    expect(await toggle(page).evaluate((el) => !!el.closest("details"))).toBe(false);
+    // It is not in the drawer: it stays in the bar, in view.
+    expect(await toggle(page).evaluate((el) => !!el.closest("aside"))).toBe(false);
 
     const t = (await toggle(page).boundingBox())!;
     const m = (await menu.boundingBox())!;
     expect(t.width).toBeGreaterThanOrEqual(44);
     expect(t.height).toBeGreaterThanOrEqual(44);
-    expect(t.x + t.width).toBeLessThanOrEqual(m.x); // to the left of Menyu...
-    expect(m.x - (t.x + t.width)).toBeLessThanOrEqual(16); // ...right next to it
-    expect(Math.abs(t.y + t.height / 2 - (m.y + m.height / 2))).toBeLessThanOrEqual(2); // on the same line
-    expect(m.x + m.width).toBeLessThanOrEqual(390);
+    expect(m.width).toBeGreaterThanOrEqual(44);
+    expect(m.x + m.width).toBeLessThanOrEqual(t.x); // the drawer button is at the left, the toggle to its right...
+    expect(Math.abs(t.y + t.height / 2 - (m.y + m.height / 2))).toBeLessThanOrEqual(2); // ...on the same line
+    expect(t.x + t.width).toBeLessThanOrEqual(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); // no sideways scroll
 
     await toggle(page).tap();
@@ -315,10 +316,10 @@ test.describe("on a phone (390 px wide)", () => {
     await settled(page);
     expect(await themeOf(page)).toBe("dark");
     await expect(toggle(page)).toBeVisible();
-    // A signed-in phone has the account menu where signed-out visitors have Menyu, and the scheme button is still beside it.
+    // A signed-in phone has the account menu at the right, and the scheme button is still beside it. The drawer button stays at the left.
     const account = page.getByRole("button", { name: /^Hisob menyusi/ });
     await expect(account).toBeVisible();
-    await expect(menu).toHaveCount(0);
+    await expect(menu).toBeVisible();
     const scheme = (await toggle(page).boundingBox())!;
     expect(scheme.x + scheme.width).toBeLessThanOrEqual((await account.boundingBox())!.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

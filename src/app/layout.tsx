@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Onest, Unbounded } from "next/font/google";
 import "./globals.css";
-import { Footer } from "@/components/Footer";
-import { Header } from "@/components/Header";
+import { AppShell } from "@/components/shell/AppShell";
 import { LocaleProvider } from "@/i18n/client";
 import { OG_LOCALE } from "@/i18n/config";
 import { translator } from "@/i18n/dictionary";
@@ -46,7 +45,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const locale = await getLocale();
   return (
     <html lang={locale} data-theme={theme} data-scroll-behavior="smooth" className={`${display.variable} ${sans.variable}`}>
-      <body className="flex min-h-screen flex-col">
+      <body className="min-h-screen">
         {/* Shared by every creator cover (class "ikat"): rows of threads slip sideways a little, like dyed warp. */}
         <svg aria-hidden="true" width="0" height="0" className="absolute">
           <defs>
@@ -58,9 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </defs>
         </svg>
         <LocaleProvider locale={locale}>
-        <Header />
-        <main className="flex-1">{children}</main>
-        <Footer />
+          <AppShell>{children}</AppShell>
         </LocaleProvider>
       </body>
     </html>
