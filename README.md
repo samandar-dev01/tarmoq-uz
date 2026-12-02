@@ -151,6 +151,7 @@ Open two browsers (or one normal and one private window).
 - As `jasur@demo.test`: `POST /api/orders` returns 403 (providers cannot order). Another provider (`madina@demo.test`) gets 404 on Jasur's order.
 - A second client gets 404 on the first client's order and conversation.
 - As `admin@demo.test`: `/admin/providers` → **Tasdiqlash** (approve) Sevara; she then appears in `/search?q=Sevara`.
+- As `admin@demo.test`: `/admin/users` → search for a client → **Parolni tiklash**. A temporary password is shown once; the client's old password stops working and the new one signs in.
 
 ### 8.3 Dispute and refund
 
