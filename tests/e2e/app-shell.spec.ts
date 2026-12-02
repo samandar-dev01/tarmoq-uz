@@ -147,12 +147,15 @@ test.describe("a creator's page: hero and tabs", () => {
   test("changing tabs asks the server for nothing", async ({ page }) => {
     await page.goto(PROFILE);
     await settled(page);
-    let asked = 0;
+    // Count what is asked for this very page (its HTML or its data). Links elsewhere on the page may be fetched ahead of time by
+    // the browser in a production build; that is not the tabs asking for anything.
+    const asked: string[] = [];
     page.on("request", (r) => {
-      if (r.url().includes("/providers/") || r.url().includes("_rsc")) asked++;
+      if (new URL(r.url()).pathname === PROFILE) asked.push(r.url());
     });
     for (const name of ["Izohlar", "Maʼlumot", "Portfolio", "Xizmatlar"]) await tab(page, name).click();
-    expect(asked).toBe(0);
+    await page.waitForTimeout(500);
+    expect(asked).toEqual([]);
   });
 });
 
