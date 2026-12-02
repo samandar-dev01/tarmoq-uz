@@ -38,7 +38,7 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-4 overflow-x-auto border-b border-line sm:gap-10">
+      <div role="tablist" aria-label={label} className="flex justify-between gap-2 overflow-x-auto border-b border-line sm:justify-start sm:gap-10">
         {tabs.map((tab, i) => {
           const on = tab.id === active;
           return (
@@ -55,7 +55,7 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
               tabIndex={on ? 0 : -1}
               onClick={() => choose(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
-              className="relative inline-flex min-h-11 shrink-0 items-center px-1 pb-0.5 text-base font-bold text-ink-mute sm:text-[1.0625rem] transition-colors duration-150 after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:bg-transparent hover:text-ink aria-selected:text-ink aria-selected:after:bg-brand"
+              className="relative inline-flex min-h-11 shrink-0 items-center px-0.5 pb-0.5 text-[0.9375rem] font-bold text-ink-mute transition-colors sm:px-1 sm:text-[1.0625rem] duration-150 after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-full after:bg-transparent hover:text-ink aria-selected:text-ink aria-selected:after:bg-brand"
             >
               {tab.label}
             </button>
