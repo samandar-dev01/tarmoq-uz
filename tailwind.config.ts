@@ -29,7 +29,8 @@ export default {
         // Hairlines, and the stronger edge where a control needs to be found. The colour and the strength are per scheme.
         line: { DEFAULT: "rgb(var(--c-line) / var(--c-line-a))", strong: "rgb(var(--c-line) / var(--c-line-strong-a))" },
         // For the accents, `-dark` and `-deep` are the readable shade on a tint (text and icons), not a hover shade.
-        cobalt: { DEFAULT: c("cobalt"), dark: c("cobalt-dark"), tint: c("cobalt-tint") },
+        // `cobalt-end` is the deeper blue a cobalt gradient finishes in (see `bg-brand` below).
+        cobalt: { DEFAULT: c("cobalt"), end: c("cobalt-end"), dark: c("cobalt-dark"), tint: c("cobalt-tint") },
         saffron: { DEFAULT: c("saffron"), deep: c("saffron-deep"), tint: c("saffron-tint") },
         pomegranate: { DEFAULT: c("pomegranate"), deep: c("pomegranate-deep"), tint: c("pomegranate-tint") },
         turquoise: { DEFAULT: c("turquoise"), deep: c("turquoise-deep"), tint: c("turquoise-tint") },
@@ -52,7 +53,11 @@ export default {
         "lift-sm": "var(--shadow-lift-sm)",
         lift: "var(--shadow-lift)",
         "lift-lg": "var(--shadow-lift-lg)",
+        // The blue light under the main button and the active menu pill.
+        glow: "var(--shadow-glow)",
       },
+      // The brand fill: cobalt into a deeper cobalt. One hue, so white text reads on both ends and nothing turns purple.
+      backgroundImage: { brand: "linear-gradient(135deg, rgb(var(--c-cobalt)), rgb(var(--c-cobalt-end)))" },
       transitionTimingFunction: { snap: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
       keyframes: {
         "drift-up": { from: { transform: "translateY(0)" }, to: { transform: "translateY(-50%)" } },
