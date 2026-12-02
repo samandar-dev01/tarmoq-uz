@@ -11,9 +11,9 @@ const MOON_PATH = "M20 14.2A8 8 0 0 1 9.8 4"; // the moon's crescent
 
 const htmlTag = (html: string) => /<html\b[^>]*>/.exec(html)?.[0] ?? "";
 const metaThemeColor = (html: string) => /<meta name="theme-color" content="([^"]+)"/.exec(html)?.[1];
-/** The toggle as the server wrote it: its label and whether it draws the sun or the moon. */
+/** The toggle as the server wrote it: its label and whether it draws the sun or the moon. (The top bar has other buttons first, such as Menyu.) */
 const serverToggle = (html: string) => {
-  const m = /<button type="button" aria-label="([^"]+)"[^>]*>(.*?)<\/button>/s.exec(html.slice(html.indexOf("<header")));
+  const m = /<button type="button" aria-label="([^"]*rejimga oʻtish)"[^>]*>(.*?)<\/button>/s.exec(html.slice(html.indexOf("<header")));
   return { label: m?.[1], sun: !!m?.[2]?.includes(SUN_PATH), moon: !!m?.[2]?.includes(MOON_PATH) };
 };
 
@@ -194,6 +194,9 @@ test.describe("readable text, measured in the page", () => {
       const of = (el: Element | null, label: string) => {
         if (!el) throw new Error(`no element for ${label}`);
         const fg = parse(getComputedStyle(el).color);
+        // A gradient fill (the primary button): the text must reach the ratio against every colour in it, so take the worst stop.
+        const stops = (getComputedStyle(el).backgroundImage.match(/rgba?\([^)]+\)/g) ?? []).map(parse).filter((c) => c[3] === 1);
+        if (stops.length > 0) return { label, ratio: Math.min(...stops.map((c) => ratio(fg, c))) };
         const bgSelf = parse(getComputedStyle(el).backgroundColor);
         const bg = bgSelf[3] === 1 ? bgSelf : backgroundBehind(el);
         return { label, ratio: ratio(fg, bg) };
