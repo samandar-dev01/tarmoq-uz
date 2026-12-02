@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole, requireUser } from "@/lib/auth";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
-import { assertParticipant, getParticipantConversation, hasUnreadFromOthers, lastSeenByOther, markRead } from "@/lib/messaging";
+import { detectChatFlags } from "@/lib/chatFlags";
+import { alertOnFirstFlag, assertParticipant, getParticipantConversation, hasUnreadFromOthers, lastSeenByOther, markRead } from "@/lib/messaging";
 import { isOnline } from "@/lib/presence";
 import { isTyping, stopTyping } from "@/lib/typing";
 import { rateLimit } from "@/lib/rateLimit";
@@ -54,7 +55,11 @@ export const POST = handle(async (req, ctx: Ctx) => {
   const { body } = sendSchema.parse(await readJson(req));
   await getParticipantConversation(params.id, user.id);
   if (!rateLimit(`msg:${user.id}`, 30, 60 * 1000)) throw new HttpError(429, "Xabarlarni juda tez yuboryapsiz. Sal sekinroq.");
-  const message = await prisma.message.create({ data: { conversationId: params.id, senderId: user.id, body }, select });
+  // Marks the message when it looks like a phone number, a card, a Telegram name or "pay me directly". It blocks nothing and
+  // the sender is told nothing (`select` below leaves the flags out); the owner reads marked chats at /admin/chats.
+  const flags = detectChatFlags(body);
+  const message = await prisma.message.create({ data: { conversationId: params.id, senderId: user.id, body, flags }, select });
+  if (flags.length > 0) void alertOnFirstFlag(params.id, message.id, flags);
   stopTyping(params.id, user.id);
   return ok({ message }, 201);
 });

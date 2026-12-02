@@ -328,6 +328,9 @@ model Message {
   body           String
   readAt         DateTime?
   createdAt      DateTime     @default(now())
+  /// What src/lib/chatFlags.ts found in the text when it was sent ("phone", "card", "handle", ...). Empty for an ordinary
+  /// message. Only the admin's /admin/chats page reads it; the people in the chat never see it.
+  flags          String[]     @default([])
 
   @@index([conversationId, createdAt])
 }
