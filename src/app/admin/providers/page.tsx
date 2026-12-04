@@ -5,6 +5,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, tagClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ProviderActions } from "@/components/admin/AdminActions";
+import { personLinks } from "@/lib/contacts";
 
 export const metadata = { title: "Admin: ijodkorlar" };
 const RANK: Record<string, number> = { PENDING_REVIEW: 0, SUSPENDED: 1, APPROVED: 2, DRAFT: 3 };
@@ -14,7 +15,7 @@ export default async function AdminProviders() {
   const profiles = await prisma.providerProfile.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { name: true, email: true } }, _count: { select: { services: { where: { isActive: true } }, portfolio: true } } },
+    include: { user: { select: { name: true, email: true } }, portfolio: { select: { videoUrl: true, imageUrl: true } }, _count: { select: { services: { where: { isActive: true } }, portfolio: true } } },
   });
   profiles.sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9));
 
@@ -47,7 +48,12 @@ export default async function AdminProviders() {
                   {PROFILE_STATUS_LABEL[p.status]}
                 </span>
               </div>
-              <div className="mt-4"><ProviderActions id={p.id} status={p.status} /></div>
+              {personLinks(p.portfolio).length > 0 && (
+                <p className="mt-3 break-all text-sm font-semibold text-pomegranate-deep" data-testid="contact-links">
+                  Portfolioda aloqa havolasi: {personLinks(p.portfolio).join(", ")}
+                </p>
+              )}
+              <div className="mt-4"><ProviderActions id={p.id} status={p.status} links={personLinks(p.portfolio)} /></div>
             </Card>
           ))
         )}

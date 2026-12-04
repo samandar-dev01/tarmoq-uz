@@ -5,16 +5,21 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { useAction } from "@/components/orders/useAction";
 
-export function ProviderActions({ id, status }: { id: string; status: string }) {
+export function ProviderActions({ id, status, links = [] }: { id: string; status: string; links?: string[] }) {
   const { run, loading, error } = useAction();
-  const act = (action: string) => run(`/api/admin/providers/${id}`, { method: "PATCH", json: { action } });
+  const act = (action: string, extra?: { acceptLinks: true }) => run(`/api/admin/providers/${id}`, { method: "PATCH", json: { action, ...extra } });
+  const approve = () => {
+    if (!links.length) return void act("approve");
+    const warning = `Diqqat: portfolioda aloqa havolasi bor:\n${links.join("\n")}\n\nTasdiqlasangiz, mijozlar uni koʻradi va ijodkorga toʻgʻridan-toʻgʻri yozishi mumkin. Baribir tasdiqlansinmi?`;
+    if (window.confirm(warning)) void act("approve", { acceptLinks: true });
+  };
   return (
     <div className="space-y-3">
       {error && <Alert variant="error">{error}</Alert>}
       <div className="flex flex-wrap gap-3">
         {status === "PENDING_REVIEW" && (
           <>
-            <Button loading={loading} onClick={() => act("approve")}>Tasdiqlash</Button>
+            <Button loading={loading} onClick={approve}>Tasdiqlash</Button>
             <Button variant="secondary" disabled={loading} onClick={() => act("reject")}>Tuzatishga qaytarish</Button>
           </>
         )}

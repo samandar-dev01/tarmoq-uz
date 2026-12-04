@@ -5,9 +5,11 @@ import { requireRole } from "@/lib/auth";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
 import { logAudit } from "@/lib/audit";
 import { invalidatePublicListing } from "@/lib/publicCache";
+import { personLinks } from "@/lib/contacts";
 
 type Ctx = { params: Promise<{ id: string }> };
-const schema = z.object({ action: z.enum(["approve", "reject", "suspend", "reinstate"]) });
+// acceptLinks: the admin was shown that the portfolio holds a link to the creator, and approves all the same.
+const schema = z.object({ action: z.enum(["approve", "reject", "suspend", "reinstate"]), acceptLinks: z.boolean().optional() });
 
 const RULES: Record<string, { from: ProfileStatus[]; to: ProfileStatus }> = {
   approve: { from: ["PENDING_REVIEW"], to: "APPROVED" },
@@ -19,7 +21,7 @@ const RULES: Record<string, { from: ProfileStatus[]; to: ProfileStatus }> = {
 export const PATCH = handle(async (req, ctx: Ctx) => {
   const params = await ctx.params;
   const admin = await requireRole("ADMIN");
-  const { action } = schema.parse(await readJson(req));
+  const { action, acceptLinks } = schema.parse(await readJson(req));
   const rule = RULES[action]!;
 
   const profile = await prisma.providerProfile.findUnique({ where: { id: params.id }, select: { id: true } });
@@ -28,6 +30,11 @@ export const PATCH = handle(async (req, ctx: Ctx) => {
     if ((await prisma.service.count({ where: { profileId: params.id, isActive: true } })) === 0) {
       throw new HttpError(422, "Bu profilda faol paket yoʻq, shuning uchun uni faollashtirib boʻlmaydi.");
     }
+  }
+  // The creator may have added such a link after the admin's page was loaded, so the warning is asked for here too.
+  if (action === "approve" && !acceptLinks) {
+    const works = await prisma.portfolioItem.findMany({ where: { profileId: params.id }, select: { videoUrl: true, imageUrl: true } });
+    if (personLinks(works).length) throw new HttpError(422, "Portfolioda aloqa havolasi bor. Sahifani yangilang va ogohlantirishni oʻqib tasdiqlang.");
   }
   const moved = await prisma.providerProfile.updateMany({
     where: { id: params.id, status: { in: rule.from } },
