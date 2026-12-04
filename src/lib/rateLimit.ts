@@ -51,6 +51,14 @@ export function recordFailure(key: string, windowMs: number) {
   rateLimit(key, Number.MAX_SAFE_INTEGER, windowMs);
 }
 
+/** Takes back one counted hit: an attempt that was counted in advance turned out not to be a failure. */
+export function releaseHit(key: string) {
+  const entry = live(key, Date.now());
+  if (!entry) return;
+  entry.count -= 1;
+  if (entry.count <= 0) hits.delete(key);
+}
+
 export function resetLimit(key: string) {
   hits.delete(key);
 }
