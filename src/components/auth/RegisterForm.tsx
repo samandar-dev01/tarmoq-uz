@@ -89,6 +89,8 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
           })}
         </div>
       )}
+      {/* Google first, under the account type (which decides what kind of account Google makes), then "or" and the email form. */}
+      {googleEnabled && <GoogleButton door={role === "PROVIDER" ? "provider" : "client"} next={next} />}
       <Field label={t("Ism-familiya")} name="name" autoComplete="name" required error={fieldErrors.name?.[0]} />
       <Field label={t("Email")} name="email" type="email" autoComplete="email" required error={fieldErrors.email?.[0]} />
       {/* One of the two is required (checked by the server, which says so under the Telegram field): the form is noValidate. */}
@@ -99,8 +101,6 @@ export function RegisterForm({ initialRole, next, clientOnly = false, googleEnab
       <Button type="submit" size="lg" loading={loading} disabled={!ready} className="w-full">
         {loading ? t("Yaratilmoqda…") : t("Roʻyxatdan oʻtish")}
       </Button>
-      {/* The account type chosen above decides which kind of account Google makes. */}
-      {googleEnabled && <GoogleButton door={role === "PROVIDER" ? "provider" : "client"} next={next} />}
       <p className="text-center text-ink-soft">
         {t("Hisobingiz bormi?")} <ButtonLink href={authHref("/login", role === "PROVIDER" ? "provider" : "client", next)} variant="link">{t("Kiring")}</ButtonLink>
       </p>
