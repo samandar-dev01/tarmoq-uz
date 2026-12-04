@@ -26,7 +26,7 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts; phone, card, Telegram name and email are never shown to the other side, before or after payment (`src/lib/contacts.ts`) |
 | Reviews | `src/app/api/orders/[id]/review`, `src/lib/reviews.ts` | one per completed order, rating recalculated |
 | Client and provider dashboards | `src/app/dashboard/*` | next-action hints, earnings, escrow |
-| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats; the owner (`OWNER_EMAIL`) adds admin accounts |
+| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats; the owner (`OWNER_EMAIL`) adds admin accounts and sees what each admin has done, including who verified whom |
 | Audit log | `src/lib/audit.ts` | agreement acceptance, payments, approvals, admin actions |
 | Loading, error, empty, success states | `src/components/ui`, `loading.tsx`, `error.tsx` | used on every data screen |
 | Design system | `tailwind.config.ts`, `src/app/globals.css`, `src/components/ui` | Colours (CSS variables), fonts, radii and shadows live in one place: change a variable in `globals.css` to re-skin the site. Two colour schemes share those variables: dark (the default for a first visit) and light (`html[data-theme="light"]`). The header's sun/moon button (`ThemeToggle`) flips it and remembers the choice in the `theme` cookie; the root layout reads the cookie, so the first byte of every page is already in the right scheme. A new colour needs a value in both blocks (`tests/unit/themeContrast.test.ts` checks every real pairing for contrast). Shared pieces: `Button`/`ButtonLink`, `Card`, `Container`, `Field`, `Avatar`, `Stars`, `StatTile`, `NavLink`, `Alert`, `EmptyState`, `Icon`, `ThemeToggle`, `Menu` (a dropdown with keyboard support). A signed-in person gets one account menu in the header (`AccountMenu`, built on `Menu`), and the footer's links follow who is looking; both lists come from `src/lib/shellNav.ts`. |
@@ -196,7 +196,7 @@ See `.env.example`. The important ones:
 |---|---|
 | `DATABASE_URL` | Postgres connection string |
 | `AUTH_SECRET` | Signs session cookies. Required, 32+ random characters (`openssl rand -base64 32`); the placeholder from `.env.example` is refused. **Change in production.** |
-| `OWNER_EMAIL` | Optional. The sign-in email of the one admin account that may add other admins (**Admin, Adminlar**). Only that account sees the page. Empty = nobody can. Set it in the host's dashboard, not in git. |
+| `OWNER_EMAIL` | Optional. The sign-in email of the one admin account that may add other admins (**Admin, Adminlar**) and sees what every admin has done (**Admin, Admin statistikasi**). Only that account sees these pages. Empty = nobody can. Set it in the host's dashboard, not in git. |
 | `PAYOUT_ENCRYPTION_KEY` | Encrypts creators' payout card numbers: 32 random bytes, base64. **Required in production** before a card can be saved. Set it once and keep it. |
 | `STORAGE_DRIVER` | `local` (dev) or `s3` |
 | `MAX_UPLOAD_MB` | Largest accepted delivery video (default 100) |

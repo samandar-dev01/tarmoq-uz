@@ -8,7 +8,7 @@ import type { AppRole } from "./token";
  * translation key, and `href` has no language prefix: whoever draws the link writes `t(label)` and `localHref(locale, href)`.
  */
 export type NavEntry = { href: string; label: string };
-/** `isOwner` is set by whoever knows it on the server (src/lib/owner.ts): only that admin gets the Adminlar row. */
+/** `isOwner` is set by whoever knows it on the server (src/lib/owner.ts): only that admin gets the owner's rows. */
 type Viewer = { role: AppRole; isOwner?: boolean } | null;
 
 /** The role in words, as the sign-in tabs already say it. */
@@ -59,8 +59,11 @@ const ADMIN_LINKS: SideEntry[] = [
   { kind: "link", href: "/admin/reviews", label: "Sharhlar", icon: "star" },
   { kind: "link", href: "/admin/chats", label: "Suhbatlar", icon: "mail" },
 ];
-// For the owner alone: adding admin accounts.
-const OWNER_LINK: SideEntry = { kind: "link", href: "/admin/admins", label: "Adminlar", icon: "lock" };
+// For the owner alone: adding admin accounts, and what each admin has done.
+const OWNER_LINKS: SideEntry[] = [
+  { kind: "link", href: "/admin/admins", label: "Adminlar", icon: "lock" },
+  { kind: "link", href: "/admin/activity", label: "Admin statistikasi", icon: "eye" },
+];
 
 /**
  * The side menu, by who is looking. The creator rule lives here and nowhere else in the menu: a creator never gets the creator
@@ -68,7 +71,7 @@ const OWNER_LINK: SideEntry = { kind: "link", href: "/admin/admins", label: "Adm
  * Chiqish. A visitor's sign-in buttons are not rows: the drawer draws them under the list.
  */
 export function sidebarLinks(viewer: Viewer): SideEntry[] {
-  if (viewer?.role === "ADMIN") return [...ADMIN_LINKS, ...(viewer.isOwner ? [OWNER_LINK] : []), SIDE_SETTINGS, SIGN_OUT];
+  if (viewer?.role === "ADMIN") return [...ADMIN_LINKS, ...(viewer.isOwner ? OWNER_LINKS : []), SIDE_SETTINGS, SIGN_OUT];
   if (viewer?.role === "PROVIDER") {
     return [
       { ...HOME, href: ROLE_HOME.PROVIDER },

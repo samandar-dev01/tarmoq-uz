@@ -100,7 +100,31 @@ test("the owner adds an admin, who signs in but can not add admins", async ({ pa
   expect((await helper.post("/api/auth/login", { data: { email, password: temp, role: "admin" } })).status()).toBe(200);
   expect((await helper.get("/admin", { maxRedirects: 0 })).status()).toBe(200);
   expect((await helper.get("/admin/admins", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+  expect((await helper.get("/admin/activity", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
   const more = await helper.post("/api/admin/admins", { data: { name: "Uchinchi", email: `x-${email}`, currentPassword: temp } });
   expect(more.status()).toBe(403);
   await helper.dispose();
+});
+
+// Uses the approval made by the first test in this file (or makes it, when run alone on a fresh database).
+test("the owner sees who verified whom, and each admin's numbers", async ({ page }) => {
+  await login(page, "admin@demo.test");
+  await page.goto("/admin/providers");
+  await settled(page);
+  const card = page.getByTestId("provider-card").filter({ hasText: "sevara@demo.test" }).first();
+  const status = card.getByTestId("profile-status");
+  if ((await status.getAttribute("data-status")) === "PENDING_REVIEW") {
+    await card.getByRole("button", { name: "Tasdiqlash" }).click();
+    await expect(status).toHaveAttribute("data-status", "APPROVED");
+  }
+
+  await page.goto("/admin/activity");
+  await settled(page);
+  const mine = page.getByTestId("admin-stats").filter({ hasText: "admin@demo.test" });
+  await expect(mine.getByText("Tasdiqlagan ijodkorlar")).toBeVisible();
+  const approval = page.getByTestId("activity-row").filter({ hasText: "Sevara" }).filter({ hasText: "Ijodkorni tasdiqladi" });
+  await expect(approval.first()).toContainText("Demo Admin");
+
+  await mine.getByRole("link", { name: "Harakatlarini koʻrish" }).click();
+  await expect(page.getByRole("heading", { name: "Barcha harakatlar: Demo Admin" })).toBeVisible();
 });

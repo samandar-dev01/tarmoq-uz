@@ -49,6 +49,7 @@ marketplace/
 │  │  ├─ admin/page.tsx
 │  │  ├─ admin/users/page.tsx          # clients and creators, search, "Parolni tiklash"
 │  │  ├─ admin/admins/page.tsx         # owner only: the admin accounts, and adding one
+│  │  ├─ admin/activity/page.tsx       # owner only: each admin's numbers, who verified whom (from the audit log, src/lib/adminActivity.ts)
 │  │  ├─ admin/providers/page.tsx
 │  │  ├─ admin/orders/page.tsx
 │  │  ├─ admin/reviews/page.tsx
@@ -98,7 +99,7 @@ marketplace/
 - **CLIENT**: search, order, accept agreement, pay, approve, review own completed orders, message order counterparts.
 - **PROVIDER**: own profile/services, accept/decline orders, propose terms, deliver, message.
 - **ADMIN**: approve/suspend providers, view all orders, moderate reviews, view stats. Enforced by `requirePageRole('ADMIN')` in every admin page and `requireRole('ADMIN')` in every `/api/admin/*` handler.
-- **Owner**: the one ADMIN whose sign-in email is `OWNER_EMAIL` (`src/lib/owner.ts`). Only the owner adds admin accounts; the page and `/api/admin/admins` check it on top of the role. Unset = nobody. No other admin can take that address in Settings.
+- **Owner**: the one ADMIN whose sign-in email is `OWNER_EMAIL` (`src/lib/owner.ts`). Only the owner adds admin accounts and sees the admins' statistics; those pages and `/api/admin/admins` check it on top of the role. Unset = nobody. No other admin can take that address in Settings.
 - There is no route guard in front of these checks: all access control is in the pages and route handlers above. (An old root `proxy.ts` with role rules was never loaded by Next.js and has been deleted. The only proxy, `src/proxy.ts`, handles the Russian `/ru` addresses and checks no roles.)
 - Object-level checks: every order/conversation/message route verifies the caller is a participant.
 
