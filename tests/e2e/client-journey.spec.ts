@@ -96,6 +96,8 @@ test("mijoz Andijondagi mobilografni topadi, buyurtma beradi, kelishadi, toʻlay
   await expect(page.getByRole("heading", { name: "Sharh", exact: true })).toBeVisible();
   await expect(page.getByText(review)).toBeVisible();
   await page.goto("/providers/jasur-karimov");
+  await settled(page);
+  await page.getByRole("tab", { name: "Izohlar" }).click(); // the reviews are one tab of the creator's page
   await expect(page.getByText(review)).toBeVisible();
 
   // 11. The provider sees fee and payout

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { buttonClasses } from "@/components/ui/Button";
 import { NavLink } from "@/components/ui/NavLink";
@@ -50,8 +50,11 @@ function useUnread(initial: Unread) {
 /** A count on a corner, drawn by CSS so that the link's own text stays its name. */
 const COUNT = "relative after:absolute after:right-0 after:top-0 after:min-w-5 after:rounded-full after:bg-pomegranate after:px-1 after:text-center after:text-xs after:font-bold after:leading-5 after:text-on-accent after:content-[attr(data-count)]";
 
-/** The "Xabarlar" link of the wide bar, with the number of unread messages. */
-export function MessagesLink({ href, label, count: initial }: { href: string; label: string; count: number }) {
+/** The same count, centred at the right edge of a side-menu row. */
+const COUNT_SIDE = "relative after:absolute after:right-3 after:top-1/2 after:-translate-y-1/2 after:min-w-5 after:rounded-full after:bg-pomegranate after:px-1 after:text-center after:text-xs after:font-bold after:leading-5 after:text-on-accent after:content-[attr(data-count)]";
+
+/** The "Xabarlar" link (a row of the side menu), with the number of unread messages. `children` is the row's icon. */
+export function MessagesLink({ href, label, count: initial, children }: { href: string; label: string; count: number; children?: ReactNode }) {
   const [count, setCount] = useState(initial);
   useEffect(() => setCount(initial), [initial]);
   useEffect(() => {
@@ -61,7 +64,8 @@ export function MessagesLink({ href, label, count: initial }: { href: string; la
   }, []);
   const shown = badge(count);
   return (
-    <NavLink href={href} className={shown ? `${COUNT} pr-6` : ""} data-count={shown || undefined}>
+    <NavLink href={href} variant="side" className={shown ? `${COUNT_SIDE} pr-11` : ""} data-count={shown || undefined}>
+      {children}
       {label}
     </NavLink>
   );

@@ -11,7 +11,7 @@ const BOX = "rounded-ctl border";
 const PRESS = "shadow-lift-sm hover:-translate-y-px hover:shadow-lift hover:brightness-110 active:translate-y-px active:shadow-lift-sm active:brightness-95";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: `${BOX} ${PRESS} border-on-accent/10 bg-cobalt text-on-accent`,
+  primary: `${BOX} ${PRESS} border-on-accent/10 bg-brand text-on-accent shadow-glow`,
   secondary: `${BOX} ${PRESS} border-line-strong bg-surface text-ink hover:bg-paper-deep`,
   accent: `${BOX} ${PRESS} border-transparent bg-saffron text-night`,
   danger: `${BOX} ${PRESS} border-on-accent/10 bg-pomegranate text-on-accent`,

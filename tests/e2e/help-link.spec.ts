@@ -3,8 +3,8 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { login, registerApi, settled } from "./helpers";
 
 /**
- * Help is one link to the support team's Telegram, in a new tab: in the header for a visitor (and in the phone menu),
- * in the account menu for a client or a creator, and in the footer for all of them. An admin is given none of the three.
+ * Help is one link to the support team's Telegram, in a new tab: in the side menu for a visitor (a drawer on a phone),
+ * in the account menu and the side menu for a client or a creator, and in the footer for all of them. An admin is given none of them.
  */
 const TELEGRAM = "https://t.me/justuzbe";
 const CLIENT_PASSWORD = "Passw0rd!x"; // what registerApi() uses
@@ -29,24 +29,26 @@ async function expectTelegramLink(link: Locator) {
   expect(((await link.getAttribute("rel")) ?? "").split(/\s+/)).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
 }
 
-test("a visitor finds Help in the header and in the footer, both to Telegram", async ({ page }) => {
+test("a visitor finds Help in the side menu and in the footer, both to Telegram", async ({ page }) => {
   await page.goto("/");
   await settled(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expectTelegramLink(page.locator("header").getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link", { name: "Yordam" }));
+  await expectTelegramLink(page.getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link", { name: "Yordam" }));
   await expectTelegramLink(page.getByRole("contentinfo").getByRole("link", { name: "Yordam" }));
   await shot(page, "1-visitor");
 
-  // On a phone the header link is inside "Menyu"; pressing it opens Telegram in a new tab and closes that menu.
+  // On a phone the side menu is a drawer behind the "Menyu" button; pressing the link opens Telegram in a new tab and closes the drawer.
   // (Telegram's address is answered here, so the test never leaves the machine.)
   await page.context().route("https://t.me/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<title>Telegram</title>" }));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("header summary", { hasText: "Menyu" }).click();
-  const inMenu = page.locator("header details").getByRole("link", { name: "Yordam" });
+  const drawer = page.getByRole("navigation", { name: "Asosiy menyu" });
+  await expect(drawer).toBeHidden();
+  await page.locator("header").getByRole("button", { name: "Menyu", exact: true }).click();
+  const inMenu = drawer.getByRole("link", { name: "Yordam" });
   await expectTelegramLink(inMenu);
   const [popup] = await Promise.all([page.waitForEvent("popup"), inMenu.click()]);
   expect(popup.url()).toBe(TELEGRAM);
-  await expect(page.locator("header details")).not.toHaveAttribute("open", "");
+  await expect(drawer).toBeHidden();
 });
 
 test("a client and a creator find Help in the account menu and in the footer; the menu closes after it is chosen", async ({ browser }) => {

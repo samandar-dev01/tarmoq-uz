@@ -136,6 +136,13 @@ export const publicPages: Record<string, string> = {
   "Mijoz sifatida roʻyxatdan oʻtish": "Зарегистрироваться как заказчик",
   "Yopish": "Закрыть",
   "Portfolio": "Портфолио",
+  // The creator page's hero numbers and tabs
+  "Bajarilgan ishlar": "Выполнено работ",
+  "Reyting": "Рейтинг",
+  "Ijodkor sahifasi boʻlimlari": "Разделы страницы креатора",
+  "Xizmatlar": "Услуги",
+  "Izohlar": "Отзывы",
+  "Maʼlumot": "Информация",
   "Portfolioga hali ish qoʻshilmagan": "В портфолио пока нет работ",
   "Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.": "Когда креатор добавит работы, они появятся здесь.",
   "Videoni koʻrish": "Смотреть видео",

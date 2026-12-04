@@ -47,6 +47,8 @@ const SIZES = {
   md: { box: "h-12 w-12", text: "text-sm" },
   lg: { box: "h-16 w-16", text: "text-lg" },
   xl: { box: "h-24 w-24", text: "text-2xl" },
+  // The profile page's hero.
+  "2xl": { box: "h-28 w-28 sm:h-36 sm:w-36", text: "text-3xl" },
 } as const;
 
 /** A person's photo, or their initials on a plain disc when they have none. Decorative: the name is always written next to it. */
