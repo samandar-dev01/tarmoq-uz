@@ -49,6 +49,7 @@ const SIGN_OUT: SideEntry = { kind: "signout", label: tk("Chiqish"), icon: "logo
 // The admin area is Uzbek only (see tests/unit/i18nCompleteness.test.ts), so these labels are plain text, not marked for translation.
 const ADMIN_LINKS: SideEntry[] = [
   { kind: "link", href: "/admin", label: "Umumiy koʻrinish", icon: "overview", exact: true },
+  { kind: "link", href: "/admin/users", label: "Foydalanuvchilar", icon: "user" },
   { kind: "link", href: "/admin/providers", label: "Ijodkorlar", icon: "camera" },
   { kind: "link", href: "/admin/clients", label: "Mijozlar", icon: "user" },
   { kind: "link", href: "/admin/orders", label: "Buyurtmalar", icon: "orders" },

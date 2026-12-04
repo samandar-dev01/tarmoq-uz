@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { login, settled } from "./helpers";
+import { request as pwRequest } from "@playwright/test";
+import { BASE, login, registerApi, settled } from "./helpers";
 
 test("admin approves a pending provider, who then appears in public search", async ({ page }) => {
   await login(page, "admin@demo.test");
@@ -28,4 +29,49 @@ test("admin can hide and restore a review, and the public rating follows", async
   const before = await toggles.first().innerText();
   await toggles.first().click();
   await expect(toggles.first()).not.toHaveText(before);
+});
+
+test("admin gives a client who forgot their password a new one, once, and only that new one works", async ({ page }) => {
+  // A fresh client, so the shared demo accounts keep their password.
+  const { ctx: oldSession, email } = await registerApi("CLIENT");
+  const OLD_PASSWORD = "Passw0rd!x";
+
+  // Nobody but an admin may ask for it.
+  expect((await oldSession.post("/api/admin/users/anyone/password")).status()).toBe(403);
+  expect((await oldSession.get("/settings", { maxRedirects: 0 })).status()).toBe(200);
+
+  await login(page, "admin@demo.test");
+  await page.goto(`/admin/users?q=${encodeURIComponent(email)}`);
+  await settled(page);
+  const card = page.getByTestId("user-card").filter({ hasText: email });
+  await expect(card).toHaveCount(1);
+
+  page.once("dialog", (d) => d.accept());
+  await card.getByRole("button", { name: "Parolni tiklash" }).click();
+  const shown = card.getByTestId("temp-password");
+  await expect(shown).toBeVisible();
+  const temp = (await shown.innerText()).trim();
+  expect(temp).toMatch(/^[A-Za-z0-9]{4}-[A-Za-z0-9]{4}-[A-Za-z0-9]{4}$/);
+
+  // The old password and the old session are finished; the new password signs in.
+  const fresh = await pwRequest.newContext({ baseURL: BASE });
+  expect((await fresh.post("/api/auth/login", { data: { email, password: OLD_PASSWORD } })).status()).toBe(401);
+  expect((await fresh.post("/api/auth/login", { data: { email, password: temp } })).status()).toBe(200);
+  expect((await fresh.get("/settings", { maxRedirects: 0 })).status()).toBe(200);
+  expect((await oldSession.get("/settings", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+
+  // The password is shown once: after a reload it is gone, and the page keeps no copy of it.
+  await page.reload();
+  await settled(page);
+  await expect(page.getByTestId("temp-password")).toHaveCount(0);
+  expect(await page.content()).not.toContain(temp);
+  await oldSession.dispose();
+  await fresh.dispose();
+});
+
+test("the user list never offers an admin account", async ({ page }) => {
+  await login(page, "admin@demo.test");
+  await page.goto("/admin/users?q=admin@demo.test");
+  await settled(page);
+  await expect(page.getByText("Hech kim topilmadi")).toBeVisible();
 });

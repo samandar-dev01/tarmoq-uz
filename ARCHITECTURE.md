@@ -47,6 +47,7 @@ marketplace/
 │  │  ├─ dashboard/provider/page.tsx
 │  │  ├─ dashboard/provider/profile/wizard/page.tsx
 │  │  ├─ admin/page.tsx
+│  │  ├─ admin/users/page.tsx          # clients and creators, search, "Parolni tiklash"
 │  │  ├─ admin/providers/page.tsx
 │  │  ├─ admin/orders/page.tsx
 │  │  ├─ admin/reviews/page.tsx
@@ -154,7 +155,7 @@ Nothing in this document has been run yet; test results will be reported only on
 ## 9. Final implementation notes (what changed from the plan above)
 
 - Order actions are separate routes instead of one `orders/[id]/route.ts`: `propose`, `agreement`, `cancel`, `revision`, `approve`, `dispute`, `review`, `delivery`, plus `delivery/[deliveryId]` for streaming downloads.
-- Admin API: `admin/providers/[id]` (approve, send back, suspend, reinstate), `admin/reviews/[id]` (hide/restore), `admin/orders/[id]/resolve` (release or refund a dispute), `admin/stats`.
+- Admin API: `admin/providers/[id]` (approve, send back, suspend, reinstate), `admin/reviews/[id]` (hide/restore), `admin/orders/[id]/resolve` (release or refund a dispute), `admin/users/[id]/password` (a new temporary password for a client or creator who forgot theirs: random, shown once, only its hash is stored, their sessions end, `PASSWORD_RESET_BY_ADMIN` in the audit log, never for an admin account), `admin/stats`.
 - The profile wizard is one client component (`components/wizard/ProfileWizard.tsx`) rather than one file per step.
 - `GET /api/orders` and `GET /api/profile` were not built; the dashboards and wizard read the database directly in server components.
 - Deliveries use the `Delivery` table; revisions reuse `IN_PROGRESS` with `revisionsUsed` incremented.
