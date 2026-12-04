@@ -8,6 +8,8 @@ import { prisma } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
 import { getLocale, getT } from "@/i18n/server";
 import { russianReading } from "@/lib/agreements";
+import { contactsOpen } from "@/lib/contactAccess";
+import { hasContacts, maskContacts } from "@/lib/contacts";
 import { formatDate, formatMoment, formatUZS } from "@/lib/format";
 import { nextAction } from "@/lib/orderUi";
 import { Alert } from "@/components/ui/Alert";
@@ -71,6 +73,11 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
   // For a reader of Russian: the agreement's figures in Russian, shown above the Uzbek text that is the binding one.
   // Null when the stored text is not the template (an older text): then only the Uzbek text is shown.
   const agreementRu = agreement && locale === "ru" ? russianReading(agreement.termsText) : null;
+  // The creator does not see contacts the client wrote until the order (or another between them) is paid.
+  const answers = readQa(order.answers);
+  const clientWrote = [order.brief, ...answers.map((a) => a.answer)];
+  const contactsHidden = !isAdmin && clientWrote.some(hasContacts) && !(await contactsOpen(order.clientId, order.providerId));
+  const fromClient = (text: string) => (contactsHidden && isProvider ? maskContacts(text) : text);
 
   return (
     <Container size="lg" className="space-y-6">
@@ -107,17 +114,22 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
 
       <Card as="section">
         <h2>{t("Buyurtma tavsifi")}</h2>
-        <p data-user-content className="mt-3 whitespace-pre-line text-ink-soft">{order.brief}</p>
+        <p data-user-content className="mt-3 whitespace-pre-line text-ink-soft">{fromClient(order.brief)}</p>
         {order.eventDate && <p className="mt-3 text-sm font-semibold">{t("Sana: {date}", { date: formatDate(order.eventDate, locale) })}</p>}
-        {readQa(order.answers).length > 0 && (
+        {answers.length > 0 && (
           <dl className="mt-5 space-y-3 border-t border-line pt-4">
-            {readQa(order.answers).map((a, i) => (
+            {answers.map((a, i) => (
               <div key={i}>
                 <dt data-user-content className="text-sm font-semibold text-ink-soft">{a.question}</dt>
-                <dd data-user-content className="mt-0.5 whitespace-pre-line">{a.answer}</dd>
+                <dd data-user-content className="mt-0.5 whitespace-pre-line">{fromClient(a.answer)}</dd>
               </div>
             ))}
           </dl>
+        )}
+        {contactsHidden && (
+          <p data-testid="contacts-note" className="mt-4 text-sm font-semibold text-ink-soft">
+            {isProvider ? t("Mijoz yozgan kontaktlar toʻlovdan keyin koʻrinadi.") : t("Siz yozgan kontaktlarni ijodkor toʻlovdan keyin koʻradi.")}
+          </p>
         )}
       </Card>
 

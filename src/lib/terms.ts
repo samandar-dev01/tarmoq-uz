@@ -7,6 +7,7 @@ import { postOrderMessage } from "./messaging";
 import { assertTransition } from "./orderMachine";
 import { lockOrder } from "./orderLock";
 import { buildTermsText, hashTerms } from "./agreements";
+import { NO_CONTACTS_RULE, noContacts } from "./contacts";
 
 // New versions of an order's terms. Either side may ask for a change until the money is on its way: the version carries
 // the asker's acceptance and waits for the other's.
@@ -15,7 +16,8 @@ export const termsSchema = z.object({
   price: z.number({ required_error: "Narxni kiriting", invalid_type_error: "Narxni kiriting" }).int().min(20000, "Eng kam narx — 20 000 soʻm").max(50_000_000),
   deliveryDays: z.number({ required_error: "Kunlar sonini kiriting", invalid_type_error: "Kunlar sonini kiriting" }).int().min(1).max(60),
   revisions: z.number({ required_error: "Tuzatishlar sonini kiriting", invalid_type_error: "Tuzatishlar sonini kiriting" }).int().min(0).max(10),
-  notes: z.string().trim().max(1000).optional(),
+  // The notes are written into the agreement, which both read before paying.
+  notes: z.string().trim().max(1000).refine(noContacts, NO_CONTACTS_RULE).optional(),
 });
 
 export type Side = "client" | "provider";

@@ -3,7 +3,7 @@ import { OrderStatus, ProfileStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import { translate } from "@/i18n/dictionary";
 import { translateRendered } from "@/i18n/rendered";
-import { buildTermsText, readTerms, renderAgreementRu, russianReading, type TermsInput } from "@/lib/agreements";
+import { buildTermsText, elevenClauses, readTerms, renderAgreementRu, russianReading, type TermsInput } from "@/lib/agreements";
 import { nextAction, PROFILE_STATUS_LABEL, revisionsText, STATUS_LABEL } from "@/lib/orderUi";
 import { evaluateTestCard } from "@/lib/payments/pure";
 import { checkReceipt, receiptTooBigMessage } from "@/lib/payments/receiptPure";
@@ -22,12 +22,20 @@ const base: TermsInput = {
 /** Every number in a text, thousands separators removed: "1 500 000 soʻm, 3 kun, 10%" -> ["1500000", "3", "10"]. */
 const numbersIn = (text: string) => (text.match(/\d+(?:[  ]\d{3})*/g) ?? []).map((n) => n.replace(/[  ]/g, ""));
 
-describe("the Uzbek agreement is untouched", () => {
-  // The Uzbek text is what both people accept and what the hash fingerprints. These fingerprints were taken from the template
-  // BEFORE the Russian reading was added; if one fails, the binding text changed, which is never meant to happen here.
+describe("the Uzbek agreement changes only on purpose", () => {
+  // The Uzbek text is what both people accept and what the hash fingerprints. If one of these fails, the binding text
+  // changed, which must be a decision, never a side effect.
+  const noted = { ...base, price: 1500000, notes: "Ikki joy\nsoat 18:00 da" };
+
   it("builds the same text, byte for byte", () => {
-    expect(sha(buildTermsText(base))).toBe("6a375ddaf432683b81fbaf48e53eacad2c58c89b4bb2178a282d24a65ae55955");
-    expect(sha(buildTermsText({ ...base, price: 1500000, notes: "Ikki joy\nsoat 18:00 da" }))).toBe("5605e07d9b22581292886f12e8274c11f1a6fb5acc67b8974cdb86189abde818");
+    expect(sha(buildTermsText(base))).toBe("94ea4e92cb524ea8464e347963b016c3f7618307046195e07d0cfbe7b49d6ed9");
+    expect(sha(buildTermsText(noted))).toBe("28fa8496aa219ddd48512b5f196f15e2a5df816c630915b7e1201dd9a39df0f8");
+  });
+
+  // Taken before clause 12: agreements accepted then are still recognised.
+  it("still builds the eleven clauses that older agreements hold, byte for byte", () => {
+    expect(sha(elevenClauses(base))).toBe("6a375ddaf432683b81fbaf48e53eacad2c58c89b4bb2178a282d24a65ae55955");
+    expect(sha(elevenClauses(noted))).toBe("5605e07d9b22581292886f12e8274c11f1a6fb5acc67b8974cdb86189abde818");
   });
 });
 
@@ -56,15 +64,15 @@ describe("the Russian reading of an agreement", () => {
         expect(ru).toContain(input.notes.trim());
         expect(uz).toContain(input.notes.trim());
       }
-      expect(ru.split("\n").length).toBeGreaterThanOrEqual(uz.split("\n").length); // the same eleven clauses
+      expect(ru.split("\n").length).toBeGreaterThanOrEqual(uz.split("\n").length); // the same clauses
       expect(ru).not.toMatch(/[ʻʼ]/);
       expect(CYRILLIC.test(ru)).toBe(true);
     });
   }
 
-  it("has the same eleven clauses in the same order, and says «сум», never «soʻm»", () => {
+  it("has the same twelve clauses in the same order, and says «сум», never «soʻm»", () => {
     const ru = renderAgreementRu(base).split("\n");
-    expect(ru).toHaveLength(12); // the title and eleven clauses (the notes of this order are one line)
+    expect(ru).toHaveLength(13); // the title and twelve clauses (the notes of this order are one line)
     ru.slice(1).forEach((line, i) => expect(line.startsWith(`${i + 1}. `)).toBe(true));
     expect(ru.join("\n")).not.toContain("soʻm");
     expect(ru[3]).toContain("300 000 сум");
@@ -91,14 +99,22 @@ describe("the Russian reading of an agreement", () => {
     }
   });
 
+  it("reads an agreement accepted before clause 12 as it was, without the new clause", () => {
+    const ru = russianReading(elevenClauses(base));
+    expect(ru).toBe(renderAgreementRu(base).split("\n").slice(0, -1).join("\n"));
+    expect(ru).not.toContain("12. ");
+    expect(buildTermsText(base)).toContain("12. Toʻlov faqat Tarmoq orqali");
+    expect(renderAgreementRu(base)).toContain("12. Оплата только через Tarmoq");
+  });
+
   it("shows nothing rather than risk a wrong figure beside a legal text", () => {
     const stored = buildTermsText(base);
     expect(russianReading("")).toBeNull();
     expect(russianReading("Boshqa matn")).toBeNull();
     // a figure edited inside the text: the fee and payout clause no longer agree with the price
     expect(russianReading(stored.replace("3. Narxi: 300 000", "3. Narxi: 400 000"))).toBeNull();
-    // a clause missing or reworded (an older template)
-    expect(russianReading(stored.split("\n").slice(0, -1).join("\n"))).toBeNull();
+    // a clause missing or reworded (not a template this code knows)
+    expect(russianReading(stored.split("\n").slice(0, -2).join("\n"))).toBeNull();
     expect(russianReading(stored.replace("Bekor qilish", "Bekor etish"))).toBeNull();
     expect(russianReading(`${stored}\nQoʻshimcha`)).toBeNull();
   });
@@ -183,7 +199,13 @@ describe("what the server returns without throwing it", () => {
   });
 
   it("the profile submit problems and the sentence that carries them", () => {
-    const problems = ["Kamida bitta tilni tanlang (2-qadam).", "Kamida bitta paket qoʻshing (3-qadam).", "Portfolioga kamida bitta ish qoʻshing (4-qadam)."];
+    const problems = [
+      "Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).", "Kamida bitta tilni tanlang (2-qadam).", "Kamida bitta paket qoʻshing (3-qadam).",
+      "Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).",
+      "Portfolioga kamida bitta ish qoʻshing (4-qadam).", "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).",
+      "Qoralamani saqlash uchun avval 1-qadamda yoʻnalishni tanlang.",
+      ...[1, 2, 3, 4].map((step) => `Telefon, karta, Telegram nomi yoki emailni oʻchiring (${step}-qadam).`),
+    ];
     const say = (text: string) => translateRendered("ru", text);
     const told = problems.map(say);
     for (const [i, p] of told.entries()) expect(p, problems[i]).not.toBe(problems[i]);
