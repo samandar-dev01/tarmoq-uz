@@ -10,21 +10,35 @@ export const metadata = { title: "Admin: suhbatlar" };
 
 /**
  * The chats where a message was marked by src/lib/chatFlags.ts (a phone number, a card number, a Telegram name, payment
- * words), newest first. `?all=1` lists every chat, for a spot check. Three queries in all, however many chats are shown.
+ * words), newest first. `?all=1` lists every chat, for a spot check. `?page=2` and on are the older ones. Three queries in
+ * all, however many chats are shown.
  */
-export default async function AdminChats(props: { searchParams: Promise<{ all?: string }> }) {
+const PER_PAGE = 100;
+
+export default async function AdminChats(props: { searchParams: Promise<{ all?: string; page?: string }> }) {
   await requirePageRole("ADMIN");
-  const showAll = (await props.searchParams).all === "1";
+  const params = await props.searchParams;
+  const showAll = params.all === "1";
+  // Anything that is not a small whole number is the first page.
+  const page = /^[1-9]\d{0,3}$/.test(params.page ?? "") ? Number(params.page) : 1;
+  const pageHref = (n: number) => {
+    const query = [showAll ? "all=1" : "", n > 1 ? `page=${n}` : ""].filter(Boolean).join("&");
+    return query ? `/admin/chats?${query}` : "/admin/chats";
+  };
 
   // The newest chats first. In the marked view only marked messages are counted, so the time below is the last MARKED message.
-  const groups = await prisma.message.groupBy({
+  // One more than a page is read, only to know whether there is an older page.
+  const found = await prisma.message.groupBy({
     by: ["conversationId"],
     where: showAll ? undefined : { flags: { isEmpty: false } },
     _count: { _all: true },
     _max: { createdAt: true },
-    orderBy: { _max: { createdAt: "desc" } },
-    take: 100,
+    orderBy: [{ _max: { createdAt: "desc" } }, { conversationId: "desc" }],
+    skip: (page - 1) * PER_PAGE,
+    take: PER_PAGE + 1,
   });
+  const groups = found.slice(0, PER_PAGE);
+  const hasOlder = found.length > PER_PAGE;
   const ids = groups.map((g) => g.conversationId);
 
   // The marked messages of those chats (the kinds only, never the text), and the people and orders, each in one query.
@@ -62,7 +76,9 @@ export default async function AdminChats(props: { searchParams: Promise<{ all?: 
       </p>
       <div className="mt-6 space-y-4">
         {groups.length === 0 ? (
-          showAll ? (
+          page > 1 ? (
+            <EmptyState title="Bu sahifada suhbat yoʻq" />
+          ) : showAll ? (
             <EmptyState title="Hozircha suhbatlar yoʻq" />
           ) : (
             <EmptyState
@@ -97,6 +113,13 @@ export default async function AdminChats(props: { searchParams: Promise<{ all?: 
           })
         )}
       </div>
+      {(page > 1 || hasOlder) && (
+        <nav aria-label="Sahifalar" className="mt-6 flex flex-wrap items-center gap-3">
+          {page > 1 && <ButtonLink href={pageHref(page - 1)} variant="secondary" size="sm">Oldingi sahifa</ButtonLink>}
+          <span className="text-sm text-ink-mute">{page}-sahifa</span>
+          {hasOlder && <ButtonLink href={pageHref(page + 1)} variant="secondary" size="sm">Keyingi sahifa</ButtonLink>}
+        </nav>
+      )}
     </>
   );
 }

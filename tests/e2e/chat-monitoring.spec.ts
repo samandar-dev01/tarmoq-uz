@@ -1,6 +1,6 @@
 import { test, expect, request as pwRequest, type APIRequestContext } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { BASE, apiAs, login, registerApi, settled } from "./helpers";
+import { BASE, apiAs, jasurServiceId, login, registerApi, settled } from "./helpers";
 
 /**
  * Chat monitoring: a message with a phone number is marked when it is sent, the admin finds the chat on /admin/chats and
@@ -80,6 +80,72 @@ test("a message with a phone number is marked, and the admin finds the chat, rea
   await page.goto("/admin/chats?all=1");
   await settled(page);
   await expect(page.getByTestId("chat-card").filter({ has: page.locator(`a[href="/admin/chats/${chatId}"]`) })).toBeVisible();
+});
+
+test("the admin reads the text of a custom offer inside the chat", async ({ page }) => {
+  const client = await registerApi("CLIENT");
+  const chatId = await chatWithJasur(client.ctx);
+  const jasur = await apiAs("jasur@demo.test");
+  const description = "Ikki kunlik suratga olish va tayyor vertikal reel, subtitrlar bilan.";
+  const sent = await jasur.post(`/api/conversations/${chatId}/offers`, {
+    data: { serviceId: await jasurServiceId(client.ctx), description, price: 750_000, deliveryDays: 4, revisions: 2 },
+  });
+  expect(sent.status()).toBe(201);
+
+  await login(page, "admin@demo.test");
+  await page.goto(`/admin/chats/${chatId}`);
+  await settled(page);
+  const offer = page.getByTestId("chat-offer");
+  await expect(offer).toHaveCount(1);
+  await expect(offer).toContainText(description);
+  await expect(offer).toContainText("4 kunda topshiriladi");
+  await expect(offer).toContainText("Javob kutilmoqda");
+  await expect(page.getByRole("link", { name: "Hamma suhbatlar" })).toHaveAttribute("href", "/admin/chats?all=1");
+});
+
+test("chats older than the first hundred are on the next page", async ({ page }) => {
+  const client = await registerApi("CLIENT");
+  const [me, creator] = await Promise.all([
+    prisma.user.findUniqueOrThrow({ where: { email: client.email }, select: { id: true } }),
+    prisma.user.findUniqueOrThrow({ where: { email: "jasur@demo.test" }, select: { id: true } }),
+  ]);
+  // 101 chats dated far in the past, so they are the oldest there are and the very last one is past the first page.
+  const ids = Array.from({ length: 101 }, (_, i) => `e2epage${Date.now()}n${String(i).padStart(3, "0")}`);
+  await prisma.conversation.createMany({ data: ids.map((id) => ({ id, userAId: me.id, userBId: creator.id })) });
+  await prisma.message.createMany({
+    data: ids.map((conversationId, i) => ({ conversationId, senderId: me.id, body: "Salom", createdAt: new Date(Date.UTC(2001, 0, 1, 0, 101 - i)) })),
+  });
+
+  try {
+    const total = (await prisma.message.groupBy({ by: ["conversationId"] })).length;
+    const pages = Math.ceil(total / 100);
+    const oldest = page.locator(`a[href="/admin/chats/${ids[100]}"]`);
+
+    await login(page, "admin@demo.test");
+    await page.goto("/admin/chats?all=1");
+    await settled(page);
+    await expect(page.getByTestId("chat-card")).toHaveCount(100);
+    await expect(oldest).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Oldingi sahifa" })).toHaveCount(0);
+
+    // Page by page to the end: the oldest chat is on the last one, and there is nothing after it.
+    for (let n = 2; n <= pages; n++) {
+      await page.getByRole("link", { name: "Keyingi sahifa" }).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/chats\\?all=1&page=${n}$`));
+      await expect(page.getByText(`${n}-sahifa`)).toBeVisible();
+    }
+    await expect(oldest).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Keyingi sahifa" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Oldingi sahifa" })).toBeVisible();
+
+    // A page past the end says so, and a page that is not a number is the first one.
+    await page.goto(`/admin/chats?all=1&page=${pages + 5}`);
+    await expect(page.getByText("Bu sahifada suhbat yoʻq")).toBeVisible();
+    await page.goto("/admin/chats?all=1&page=abc");
+    await expect(page.getByTestId("chat-card")).toHaveCount(100);
+  } finally {
+    await prisma.conversation.deleteMany({ where: { id: { in: ids } } });
+  }
 });
 
 /**
