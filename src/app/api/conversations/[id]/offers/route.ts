@@ -8,11 +8,12 @@ import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
 import { notifyUser } from "@/lib/notifications";
 import { termsSchema } from "@/lib/terms";
+import { NO_CONTACTS_RULE, noContacts } from "@/lib/contacts";
 
 type Ctx = { params: Promise<{ id: string }> };
 const schema = termsSchema.omit({ notes: true }).extend({
   serviceId: z.string({ required_error: "Paketni tanlang" }).min(1, "Paketni tanlang"),
-  description: z.string().trim().min(10, "Taklifni yozing (kamida 10 ta belgi)").max(1000),
+  description: z.string().trim().min(10, "Taklifni yozing (kamida 10 ta belgi)").max(1000).refine(noContacts, NO_CONTACTS_RULE),
 });
 const MAX_OPEN = 3;
 

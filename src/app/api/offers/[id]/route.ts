@@ -6,6 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { notifyOrder, notifyUser } from "@/lib/notifications";
 import { alertCreator } from "@/lib/creatorAlerts";
 import { createAcceptedAgreement } from "@/lib/placeOrder";
+import { maskContacts } from "@/lib/contacts";
 
 type Ctx = { params: Promise<{ id: string }> };
 const schema = z.object({
@@ -49,7 +50,8 @@ export const POST = handle(async (req, ctx: Ctx) => {
     });
     await createAcceptedAgreement(tx, {
       orderId: order.id, serviceTitle: service.title, clientName: client.name, providerName: service.profile.user.name,
-      price: offer.price, deliveryDays: offer.deliveryDays, revisions: offer.revisions, notes: offer.description, ip,
+      price: offer.price, deliveryDays: offer.deliveryDays, // An offer sent before contacts were refused may still hold one: the agreement is written without it.
+      revisions: offer.revisions, notes: maskContacts(offer.description), ip,
     });
     const conversation = await tx.conversation.create({ data: { userAId: user.id, userBId: offer.providerId, orderId: order.id } });
     await tx.message.create({ data: { conversationId: conversation.id, senderId: user.id, body: `Taklifni qabul qildim:\n${offer.description}` } });

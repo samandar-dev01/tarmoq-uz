@@ -3,11 +3,13 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { formatMoment } from "@/lib/format";
+import { formatMoment, formatUZS } from "@/lib/format";
+import { REQUEST_STATUS, revisionsText } from "@/lib/orderUi";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, tagClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FlagTags, ROLE_WORD } from "@/components/admin/ChatFlagTags";
+import { ClientActions } from "@/components/admin/AdminActions";
 
 export const metadata = { title: "Admin: suhbat" };
 const SHOWN = 500;
@@ -30,8 +32,8 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
     where: { id },
     select: {
       id: true,
-      userA: { select: { name: true, email: true, role: true, isActive: true } },
-      userB: { select: { name: true, email: true, role: true, isActive: true } },
+      userA: { select: { id: true, name: true, email: true, role: true, isActive: true } },
+      userB: { select: { id: true, name: true, email: true, role: true, isActive: true } },
       order: { select: { id: true, service: { select: { title: true } } } },
     },
   });
@@ -39,18 +41,30 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
 
   await logAudit({ actorId: admin.id, action: "CHAT_VIEWED", entity: "Conversation", entityId: id });
 
-  const latest = await prisma.message.findMany({
-    where: { conversationId: id },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    take: SHOWN,
-    select: { id: true, body: true, flags: true, createdAt: true, sender: { select: { name: true } } },
-  });
+  // The creator's custom offers sit beside the messages: a message only names an offer's package and price.
+  const [latest, offers] = await Promise.all([
+    prisma.message.findMany({
+      where: { conversationId: id },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: SHOWN,
+      select: { id: true, body: true, flags: true, createdAt: true, sender: { select: { name: true } } },
+    }),
+    prisma.offer.findMany({
+      where: { conversationId: id },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      select: {
+        id: true, providerId: true, description: true, price: true, deliveryDays: true, revisions: true, status: true, createdAt: true,
+        service: { select: { title: true } },
+      },
+    }),
+  ]);
   const messages = latest.reverse();
+  const nameOf = (userId: string) => (userId === conversation.userA.id ? conversation.userA.name : conversation.userB.name);
 
   return (
     <>
       <h1>Suhbat</h1>
-      <p className="mt-2"><ButtonLink href="/admin/chats" variant="link" className="text-sm">Hamma suhbatlar</ButtonLink></p>
+      <p className="mt-2"><ButtonLink href="/admin/chats?all=1" variant="link" className="text-sm">Hamma suhbatlar</ButtonLink></p>
 
       <Card className="mt-6">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -58,7 +72,8 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
             <div key={u.email} className="min-w-0">
               <p className="font-bold">{u.name} <span className="font-normal text-ink-soft">({ROLE_WORD[u.role] ?? u.role})</span></p>
               <p className="break-all text-sm text-ink-soft">{u.email}</p>
-              <p className="mt-1"><span className={tagClasses(u.isActive ? "turquoise" : "pomegranate")}>{u.isActive ? "faol" : "oʻchirilgan"}</span></p>
+              <p className="mt-1"><span className={tagClasses(u.isActive ? "turquoise" : "pomegranate")}>{u.isActive ? "faol" : "bloklangan"}</span></p>
+              {u.role === "CLIENT" && <div className="mt-3"><ClientActions id={u.id} active={u.isActive} /></div>}
             </div>
           ))}
         </div>
@@ -73,6 +88,27 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
           Ijodkorni toʻxtatish: <ButtonLink href="/admin/providers" variant="link">Ijodkorlar sahifasida</ButtonLink>
         </p>
       </Card>
+
+      {offers.length > 0 && (
+        <section className="mt-6" aria-labelledby="offers-title">
+          <h2 id="offers-title">Maxsus takliflar</h2>
+          <div className="mt-3 space-y-3">
+            {offers.map((o) => (
+              <Card key={o.id} padding="sm" data-testid="chat-offer">
+                <p className="flex flex-wrap justify-between gap-2 font-bold">
+                  <span className="min-w-0 break-words">{o.service.title}</span>
+                  <span className="tabular-nums">{formatUZS(o.price)}</span>
+                </p>
+                <p className="mt-1 text-sm text-ink-mute">{nameOf(o.providerId)} · {formatMoment(o.createdAt)}</p>
+                <p className="mt-2 whitespace-pre-wrap break-words">{o.description}</p>
+                <p className="mt-2 text-sm text-ink-soft">
+                  {o.deliveryDays} kunda topshiriladi · {revisionsText("uz", o.revisions)} · {REQUEST_STATUS[o.status]}
+                </p>
+              </Card>
+            ))}
+          </div>
+        </section>
+      )}
 
       {latest.length === SHOWN && <p className="mt-4 text-sm text-ink-mute">Faqat oxirgi {SHOWN} ta xabar koʻrsatilmoqda.</p>}
       <div className="mt-6 space-y-3">

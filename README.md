@@ -18,15 +18,15 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Homepage | `src/app/page.tsx`, `src/components/home` | Hero search with rotating examples beside a photo collage, the directions as photographs, top creators with a preview of their portfolio. The photographs are stock pictures (not creators' work) in `public/images/home`, listed with their sources in `src/lib/homeImages.ts` |
 | Search and filters | `src/app/search`, `src/lib/providers.ts` | keyword, city, category, price range, sort, pagination, URL-shareable |
 | Provider profiles | `src/app/providers/[slug]` | packages, portfolio, reviews, order button |
-| Profile wizard | `src/components/wizard`, `src/app/api/profile` | 5 steps, server-validated, submit for admin review |
+| Profile wizard | `src/components/wizard`, `src/app/api/profile` | 5 steps that open in any order; a draft can be saved with gaps (needs only the direction); every step is checked again when it is submitted for admin review |
 | Orders and agreements | `src/app/api/orders/*`, `src/lib/agreements.ts` | versioned terms, SHA-256 hash, acceptance time + IP recorded |
 | Order state machine | `src/lib/orderMachine.ts` | one place defines every legal status change |
 | Sandbox payments + escrow ledger | `src/lib/payments`, `src/app/api/payments/sandbox`, `src/app/checkout` | server decides the outcome; hold, release, refund, fee |
 | Video delivery | `src/app/api/orders/[id]/delivery`, `src/lib/storage` | local disk (dev) or S3-compatible (prod), range-request streaming |
-| Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts |
+| Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts; phone, card, Telegram name and email are hidden until the two have a paid order (`src/lib/contacts.ts`) |
 | Reviews | `src/app/api/orders/[id]/review`, `src/lib/reviews.ts` | one per completed order, rating recalculated |
 | Client and provider dashboards | `src/app/dashboard/*` | next-action hints, earnings, escrow |
-| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, resolve disputes, hide reviews, stats |
+| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats |
 | Audit log | `src/lib/audit.ts` | agreement acceptance, payments, approvals, admin actions |
 | Loading, error, empty, success states | `src/components/ui`, `loading.tsx`, `error.tsx` | used on every data screen |
 | Design system | `tailwind.config.ts`, `src/app/globals.css`, `src/components/ui` | Colours (CSS variables), fonts, radii and shadows live in one place: change a variable in `globals.css` to re-skin the site. Two colour schemes share those variables: dark (the default for a first visit) and light (`html[data-theme="light"]`). The header's sun/moon button (`ThemeToggle`) flips it and remembers the choice in the `theme` cookie; the root layout reads the cookie, so the first byte of every page is already in the right scheme. A new colour needs a value in both blocks (`tests/unit/themeContrast.test.ts` checks every real pairing for contrast). Shared pieces: `Button`/`ButtonLink`, `Card`, `Container`, `Field`, `Avatar`, `Stars`, `StatTile`, `NavLink`, `Alert`, `EmptyState`, `Icon`, `ThemeToggle`, `Menu` (a dropdown with keyboard support). A signed-in person gets one account menu in the header (`AccountMenu`, built on `Menu`), and the footer's links follow who is looking; both lists come from `src/lib/shellNav.ts`. |
@@ -151,6 +151,7 @@ Open two browsers (or one normal and one private window).
 - As `jasur@demo.test`: `POST /api/orders` returns 403 (providers cannot order). Another provider (`madina@demo.test`) gets 404 on Jasur's order.
 - A second client gets 404 on the first client's order and conversation.
 - As `admin@demo.test`: `/admin/providers` → **Tasdiqlash** (approve) Sevara; she then appears in `/search?q=Sevara`.
+- As `admin@demo.test`: `/admin/users` → search for a client → **Parolni tiklash**. A temporary password is shown once; the client's old password stops working and the new one signs in.
 
 ### 8.3 Dispute and refund
 

@@ -7,11 +7,13 @@ import { recomputeRating } from "@/lib/reviews";
 import { notifyOrder } from "@/lib/notifications";
 import { logAudit } from "@/lib/audit";
 import { invalidatePublicListing } from "@/lib/publicCache";
+import { NO_CONTACTS_RULE, noContacts } from "@/lib/contacts";
 
 type Ctx = { params: Promise<{ id: string }> };
 const schema = z.object({
   rating: z.number({ required_error: "Bahoni tanlang", invalid_type_error: "Bahoni tanlang" }).int().min(1, "Bahoni tanlang").max(5),
-  comment: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(1000),
+  // A review is public.
+  comment: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(1000).refine(noContacts, NO_CONTACTS_RULE),
 });
 
 export const POST = handle(async (req, ctx: Ctx) => {
