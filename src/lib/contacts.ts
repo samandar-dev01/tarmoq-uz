@@ -1,7 +1,7 @@
 /**
- * Contacts stay hidden until money is held: a phone number, a card number, a Telegram or WhatsApp name or link, an
- * Instagram profile and an email address are shown to the other person as "•••" until the two of them have a paid order.
- * The text is stored as written; only what is SHOWN changes (see ./contactAccess), so the admin still reads the original.
+ * The two people of a chat or an order are never shown each other's contacts, before or after payment: a phone number, a
+ * card number, a Telegram or WhatsApp name or link, an Instagram profile and an email address read as "•••" to the other
+ * person. The text is stored as written; only what is SHOWN changes, so the admin still reads the original.
  *
  * This is not ./chatFlags. That one only marks a message for the owner and may guess widely. This one changes what a
  * person reads, so it takes only shapes that are hard to mistake: a price range, a date or a reference video link must
@@ -83,9 +83,9 @@ export function maskContacts(text: string): string {
 
 /**
  * One chat message as `viewerId` is shown it. The writer keeps their own words; the other person gets the marks. Both
- * are told (`hidden`), so the chat can say why. `open`: the two have a paid order, nothing is hidden.
+ * are told (`hidden`), so the chat can say why.
  */
-export function shownMessage<T extends { senderId: string; body: string }>(message: T, viewerId: string, open: boolean): T & { hidden?: true } {
-  if (open || !hasContacts(message.body)) return message;
+export function shownMessage<T extends { senderId: string; body: string }>(message: T, viewerId: string): T & { hidden?: true } {
+  if (!hasContacts(message.body)) return message;
   return { ...message, body: message.senderId === viewerId ? message.body : maskContacts(message.body), hidden: true };
 }

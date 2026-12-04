@@ -5,7 +5,6 @@ import { getT } from "@/i18n/server";
 import { getParticipantConversation, lastSeenByOther, markRead } from "@/lib/messaging";
 import { isOnline } from "@/lib/presence";
 import { isTyping } from "@/lib/typing";
-import { contactsOpen } from "@/lib/contactAccess";
 import { maskContacts, shownMessage } from "@/lib/contacts";
 import { HttpError } from "@/lib/errors";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -52,7 +51,6 @@ export default async function ConversationPage(props: { params: Promise<{ conver
       : [],
   ]);
   const locale = await getLocale();
-  const open = await contactsOpen(user.id, other.id);
   const initialStatus = { online: isOnline(them?.lastSeenAt), lastSeenAt: them?.lastSeenAt?.toISOString() ?? null, typing: isTyping(conversation.id, other.id), seenId };
 
   return (
@@ -74,7 +72,7 @@ export default async function ConversationPage(props: { params: Promise<{ conver
                 <span data-user-content>{o.service.title}</span>
                 <span className="tabular-nums">{formatUZS(o.price, locale)}</span>
               </p>
-              <p data-user-content className="mt-1 whitespace-pre-line">{open || o.providerId === user.id ? o.description : maskContacts(o.description)}</p>
+              <p data-user-content className="mt-1 whitespace-pre-line">{o.providerId === user.id ? o.description : maskContacts(o.description)}</p>
               <p className="mt-1 text-sm text-ink-soft">
                 {t("{days} kunda topshiriladi", { days: o.deliveryDays })} · {revisionsText(locale, o.revisions)} · {t(REQUEST_STATUS[o.status])}
               </p>
@@ -94,8 +92,7 @@ export default async function ConversationPage(props: { params: Promise<{ conver
         conversationId={conversation.id}
         meId={user.id}
         initialStatus={initialStatus}
-        initialMessages={messages.map((m) => ({ ...shownMessage(m, user.id, open), createdAt: m.createdAt.toISOString() }))}
-        contactsOpen={open}
+        initialMessages={messages.map((m) => ({ ...shownMessage(m, user.id), createdAt: m.createdAt.toISOString() }))}
       />
     </Container>
   );

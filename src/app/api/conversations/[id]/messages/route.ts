@@ -3,8 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireRole, requireUser } from "@/lib/auth";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
 import { detectChatFlags } from "@/lib/chatFlags";
-import { contactsOpen } from "@/lib/contactAccess";
-import { hasContacts, shownMessage } from "@/lib/contacts";
+import { shownMessage } from "@/lib/contacts";
 import { alertOnFirstFlag, assertParticipant, getParticipantConversation, hasUnreadFromOthers, lastSeenByOther, markRead } from "@/lib/messaging";
 import { isOnline } from "@/lib/presence";
 import { isTyping, stopTyping } from "@/lib/typing";
@@ -14,12 +13,6 @@ type Ctx = { params: Promise<{ id: string }> };
 const sendSchema = z.object({ body: z.string().trim().min(1, "Xabar yozing").max(2000, "Xabar 2000 ta belgidan oshmasligi kerak") });
 
 const select = { id: true, senderId: true, body: true, createdAt: true, readAt: true } as const;
-
-/** Contacts are hidden until the two have a paid order. Asked only when a message has one: this runs on every poll. */
-async function shown<T extends { senderId: string; body: string }>(messages: T[], viewerId: string, otherId: string) {
-  const open = !messages.some((m) => hasContacts(m.body)) || (await contactsOpen(viewerId, otherId));
-  return messages.map((m) => shownMessage(m, viewerId, open));
-}
 
 /** Polling endpoint. Without ?after it returns the latest 50 messages; with it, only newer ones. */
 export const GET = handle(async (req, ctx: Ctx) => {
@@ -50,7 +43,7 @@ export const GET = handle(async (req, ctx: Ctx) => {
   // from the other person; an empty poll, the usual case, no longer runs an UPDATE.
   if (!after || hasUnreadFromOthers(messages, user.id)) await markRead(params.id, user.id);
   return ok({
-    messages: await shown(messages, user.id, other.id),
+    messages: messages.map((m) => shownMessage(m, user.id)),
     presence: { online: isOnline(other.lastSeenAt), lastSeenAt: other.lastSeenAt },
     typing: isTyping(params.id, other.id),
     seenId: await lastSeenByOther(params.id, user.id),
@@ -69,6 +62,6 @@ export const POST = handle(async (req, ctx: Ctx) => {
   const message = await prisma.message.create({ data: { conversationId: params.id, senderId: user.id, body, flags }, select });
   if (flags.length > 0) void alertOnFirstFlag(params.id, message.id, flags);
   stopTyping(params.id, user.id);
-  const [sent] = await shown([message], user.id, other.id);
+  const sent = shownMessage(message, user.id);
   return ok({ message: sent }, 201);
 });
