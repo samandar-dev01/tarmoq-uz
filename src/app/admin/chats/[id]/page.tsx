@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, tagClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FlagTags, ROLE_WORD } from "@/components/admin/ChatFlagTags";
+import { ClientActions } from "@/components/admin/AdminActions";
 
 export const metadata = { title: "Admin: suhbat" };
 const SHOWN = 500;
@@ -30,8 +31,8 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
     where: { id },
     select: {
       id: true,
-      userA: { select: { name: true, email: true, role: true, isActive: true } },
-      userB: { select: { name: true, email: true, role: true, isActive: true } },
+      userA: { select: { id: true, name: true, email: true, role: true, isActive: true } },
+      userB: { select: { id: true, name: true, email: true, role: true, isActive: true } },
       order: { select: { id: true, service: { select: { title: true } } } },
     },
   });
@@ -58,7 +59,8 @@ export default async function AdminChat(props: { params: Promise<{ id: string }>
             <div key={u.email} className="min-w-0">
               <p className="font-bold">{u.name} <span className="font-normal text-ink-soft">({ROLE_WORD[u.role] ?? u.role})</span></p>
               <p className="break-all text-sm text-ink-soft">{u.email}</p>
-              <p className="mt-1"><span className={tagClasses(u.isActive ? "turquoise" : "pomegranate")}>{u.isActive ? "faol" : "oʻchirilgan"}</span></p>
+              <p className="mt-1"><span className={tagClasses(u.isActive ? "turquoise" : "pomegranate")}>{u.isActive ? "faol" : "bloklangan"}</span></p>
+              {u.role === "CLIENT" && <div className="mt-3"><ClientActions id={u.id} active={u.isActive} /></div>}
             </div>
           ))}
         </div>

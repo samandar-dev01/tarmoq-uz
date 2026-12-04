@@ -8,6 +8,7 @@ export const errors: Record<string, string> = {
   "Belgilangan maydonlarni tekshiring.": "Проверьте отмеченные поля.",
   "Nimadir xato ketdi. Qayta urinib koʻring.": "Что-то пошло не так. Попробуйте ещё раз.",
   "Soʻrov juda katta.": "Запрос слишком большой.",
+  "Bu yerga telefon raqami, karta raqami, Telegram nomi yoki email yozib boʻlmaydi.": "Здесь нельзя писать номер телефона, номер карты, имя в Telegram или email.",
   "Soʻrov notoʻgʻri shaklda yuborildi.": "Запрос отправлен в неверном формате.",
   // ---- Signing in and up (src/lib/auth.ts, validators.ts, src/app/api/auth) ----
   "Davom etish uchun tizimga kiring.": "Войдите, чтобы продолжить.",

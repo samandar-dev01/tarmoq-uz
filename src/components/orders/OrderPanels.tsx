@@ -31,7 +31,7 @@ export function ProposeTerms({ orderId, defaults, update, asClient = false }: { 
         <Field label={t("Muddat (kun)")} type="number" inputMode="numeric" min={1} value={days} onChange={(e) => setDays(e.target.value)} error={fe("deliveryDays")} />
         <Field label={t("Tuzatishlar soni")} type="number" inputMode="numeric" min={0} value={revisions} onChange={(e) => setRevisions(e.target.value)} error={fe("revisions")} />
       </div>
-      <Field as="textarea" label={t("Izoh (ixtiyoriy)")} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("Ish hajmi, joylashuv, nimalar kirmasligi…")} />
+      <Field as="textarea" label={t("Izoh (ixtiyoriy)")} rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t("Ish hajmi, joylashuv, nimalar kirmasligi…")} error={fe("notes")} />
       <Button type="submit" loading={loading} disabled={!ready}>{asClient ? t("Oʻzgartirishni yuborish") : update ? t("Yangilangan shartlarni yuborish") : t("Shartlarni mijozga yuborish")}</Button>
     </form>
   );

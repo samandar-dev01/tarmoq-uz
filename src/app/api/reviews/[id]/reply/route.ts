@@ -5,9 +5,11 @@ import { HttpError, handle, ok, readJson } from "@/lib/http";
 import { logAudit } from "@/lib/audit";
 import { rateLimit } from "@/lib/rateLimit";
 import { notifyUser } from "@/lib/notifications";
+import { NO_CONTACTS_RULE, noContacts } from "@/lib/contacts";
 
 type Ctx = { params: Promise<{ id: string }> };
-const schema = z.object({ reply: z.string().trim().min(2, "Javobni yozing").max(600, "Javob 600 ta belgidan oshmasin") });
+// The reply is public.
+const schema = z.object({ reply: z.string().trim().min(2, "Javobni yozing").max(600, "Javob 600 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE) });
 
 /** A creator answers a review about their own work, once. */
 export const POST = handle(async (req, ctx: Ctx) => {
