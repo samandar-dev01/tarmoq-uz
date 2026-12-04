@@ -55,11 +55,11 @@ test("the link preview names the package", async ({ request }) => {
   const html = await (await request.get(`/providers/${SLUG}?package=${serviceId}`)).text();
   const title = /<meta property="og:title" content="([^"]*)"/.exec(html)?.[1] ?? "";
   expect(title).toContain("soʻm");
-  expect(title).not.toBe("Jasur Karimov");
+  expect(title).not.toContain("Jasur Karimov"); // the package, not the creator
   expect(html).toContain(`?package=${serviceId}"`); // og:url keeps the package
   // An unknown package leaves the creator's own preview.
   const other = await (await request.get(`/providers/${SLUG}?package=nothing`)).text();
-  expect(other).toContain('<meta property="og:title" content="Jasur Karimov"');
+  expect(other).toContain('<meta property="og:title" content="Jasur Karimov: '); // "Name: direction, city"
 });
 
 test("a visitor sees the shared package, and Order opens the sign-up pop-up, which can be closed", async ({ page }) => {
