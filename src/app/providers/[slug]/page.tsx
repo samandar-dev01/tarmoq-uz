@@ -9,7 +9,7 @@ import { categoryName, labelFor } from "@/lib/constants";
 import { formatDay, formatUZS, shortName } from "@/lib/format";
 import { PROFILE_STATUS_LABEL } from "@/lib/orderUi";
 import { formatPriceFrom } from "@/lib/publicFormat";
-import { breadcrumbJsonLd, creatorJsonLd, ogDefaults, pageAlternates } from "@/lib/seo";
+import { breadcrumbJsonLd, creatorJsonLd, creatorMeta, ogDefaults, pageAlternates } from "@/lib/seo";
 import { packageAnchor, packageHref } from "@/lib/searchLinks";
 import { OrderButton } from "@/components/orders/OrderButton";
 import { ShareButton } from "@/components/ShareButton";
@@ -60,13 +60,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const p = await getProfile(params.slug);
   // A page that is not public (unknown, or shown only to its owner or an admin as a preview) must never be indexed.
   if (!p || p.status !== "APPROVED") return { title: t("Ijodkor profili"), robots: { index: false, follow: false } };
-  // The name and the headline are the creator's own words and stay as written in both languages; the address is this language's own.
+  // The name and the headline are the creator's own words and stay as written in both languages; the title and the description
+  // add what they do and where (src/lib/seo.ts), and the address is this language's own.
   const alternates = pageAlternates(locale, `/providers/${params.slug}`);
+  const meta = creatorMeta({ name: p.user.name, headline: p.headline, category: categoryName(locale, p.category), city: p.city }, locale);
   // A shared package link previews that package (name and price). The page's one indexed address stays the profile.
   const asked = (await props.searchParams).package;
   const shared = p.services.find((s) => s.id === asked);
-  const title = shared ? `${shared.title}: ${formatUZS(shared.price, locale)}` : p.user.name;
-  const description = shared ? `${p.user.name}. ${shared.description}` : p.headline;
+  const title = shared ? `${shared.title}: ${formatUZS(shared.price, locale)}` : meta.title;
+  const description = shared ? `${p.user.name}. ${shared.description}` : meta.description;
   const url = shared ? `${alternates.canonical}?package=${shared.id}` : alternates.canonical;
   return {
     title,

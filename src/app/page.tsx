@@ -4,14 +4,14 @@ import { canBrowseCreators, getCurrentUser, ROLE_HOME } from "@/lib/auth";
 import { tk, translator } from "@/i18n/dictionary";
 import { localHref } from "@/i18n/paths";
 import { getLocale } from "@/i18n/server";
-import { categoryName, CITIES } from "@/lib/constants";
-import { getCategories, getFeaturedProviders, getFeaturedServices } from "@/lib/publicCache";
+import { categoryName, CITIES, labelFor } from "@/lib/constants";
+import { getCategories, getFeaturedProviders, getFeaturedServices, getLandingCombos } from "@/lib/publicCache";
 import { cookies } from "next/headers";
 import { Rail } from "@/components/ui/Rail";
 import { parseSaved, parseSeen, SAVED_COOKIE, SEEN_COOKIE } from "@/lib/recentPure";
 import { recentlySeen, savedServices, suggestedFor } from "@/lib/suggest";
 import { ServiceCard } from "@/components/ServiceCard";
-import { buildFaq, faqJsonLd, homeDescription, homeTitle, ogDefaults, organizationJsonLd, pageAlternates, websiteJsonLd } from "@/lib/seo";
+import { buildFaq, faqJsonLd, homeDescription, homeTitle, landingPath, landingViews, ogDefaults, organizationJsonLd, pageAlternates, websiteJsonLd } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ProviderCard } from "@/components/ProviderCard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -61,7 +61,11 @@ export default async function HomePage() {
   const locale = await getLocale();
   const t = translator(locale);
   // The same for every visitor, so it comes from the short-lived data cache (src/lib/publicCache.ts), not from the database each time.
-  const [pool, categories, services] = await Promise.all([getFeaturedProviders(), getCategories(), getFeaturedServices()]);
+  const [pool, categories, services, combos] = await Promise.all([getFeaturedProviders(), getCategories(), getFeaturedServices(), getLandingCombos()]);
+  // The cities and directions that have creators: each is a link to a page of its own (and a way for search engines to find them).
+  const views = landingViews(combos);
+  const cityLinks = views.flatMap((v) => (v.city && !v.category ? [v.city] : []));
+  const categoryLinks = categories.filter((c) => views.some((v) => v.category === c.slug && !v.city));
   // The two rows that depend on who is looking are read per visit (never cached).
   const jar = await cookies();
   const savedIds = new Set(parseSaved(jar.get(SAVED_COOKIE)?.value));
@@ -138,6 +142,32 @@ export default async function HomePage() {
               <li key={s.id} className="flex w-72 shrink-0 snap-start"><ServiceCard s={s} saved={savedIds.has(s.id)} /></li>
             ))}
           </Rail>
+        </Container>
+      )}
+
+      {(cityLinks.length > 0 || categoryLinks.length > 0) && (
+        <Container pad="section">
+          <h2>{t("Shahar va yoʻnalish boʻyicha")}</h2>
+          {cityLinks.length > 0 && (
+            <>
+              <h3 className="mt-4 text-xl">{t("Shaharlar")}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {cityLinks.map((city) => (
+                  <li key={city}><ButtonLink href={localHref(locale, landingPath(undefined, city))} variant="chip">{labelFor(locale, city)}</ButtonLink></li>
+                ))}
+              </ul>
+            </>
+          )}
+          {categoryLinks.length > 0 && (
+            <>
+              <h3 className="mt-4 text-xl">{t("Yoʻnalishlar")}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {categoryLinks.map((c) => (
+                  <li key={c.slug}><ButtonLink href={localHref(locale, landingPath(c.slug))} variant="chip">{categoryName(locale, c)}</ButtonLink></li>
+                ))}
+              </ul>
+            </>
+          )}
         </Container>
       )}
 
