@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { totalUnseen, unseenChats } from "./adminUnread";
 import { prisma } from "./db";
 import type { NoticeKind } from "./notificationsPure";
 
@@ -19,9 +20,12 @@ export async function notifyOrder(orderId: string, actorId: string, kind: Notice
 }
 
 /** What the header shows: unread messages and unread notifications. */
-export async function unreadCounts(userId: string) {
+export async function unreadCounts(userId: string, role?: string) {
   const [messages, notices] = await Promise.all([
-    prisma.message.count({ where: { readAt: null, senderId: { not: userId }, conversation: { OR: [{ userAId: userId }, { userBId: userId }] } } }),
+    // An admin is in no chat: their number is what they have not seen of everyone's.
+    role === "ADMIN"
+      ? unseenChats(userId).then(totalUnseen)
+      : prisma.message.count({ where: { readAt: null, senderId: { not: userId }, conversation: { OR: [{ userAId: userId }, { userBId: userId }] } } }),
     prisma.notification.count({ where: { userId, readAt: null } }),
   ]);
   return { messages, notices };

@@ -5,6 +5,7 @@ import { getT } from "@/i18n/server";
 import { getParticipantConversation, lastSeenByOther, markRead } from "@/lib/messaging";
 import { isOnline } from "@/lib/presence";
 import { isTyping } from "@/lib/typing";
+import { chatClosed } from "@/lib/chatClosed";
 import { maskContacts, shownMessage } from "@/lib/contacts";
 import { HttpError } from "@/lib/errors";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -51,6 +52,7 @@ export default async function ConversationPage(props: { params: Promise<{ conver
       : [],
   ]);
   const locale = await getLocale();
+  const closed = await chatClosed(user.id, other.id);
   const initialStatus = { online: isOnline(them?.lastSeenAt), lastSeenAt: them?.lastSeenAt?.toISOString() ?? null, typing: isTyping(conversation.id, other.id), seenId };
 
   return (
@@ -76,13 +78,13 @@ export default async function ConversationPage(props: { params: Promise<{ conver
               <p className="mt-1 text-sm text-ink-soft">
                 {t("{days} kunda topshiriladi", { days: o.deliveryDays })} · {revisionsText(locale, o.revisions)} · {t(REQUEST_STATUS[o.status])}
               </p>
-              {o.status === "PENDING" && <OfferActions offerId={o.id} mine={o.providerId === user.id} />}
+              {o.status === "PENDING" && !closed && <OfferActions offerId={o.id} mine={o.providerId === user.id} />}
               {o.orderId && <ButtonLink href={`/orders/${o.orderId}`} variant="link" className="mt-2 inline-flex min-h-11 items-center">{t("Buyurtmani koʻrish")}</ButtonLink>}
             </li>
           ))}
         </ul>
       )}
-      {myServices.length > 0 && !conversation.orderId && (
+      {myServices.length > 0 && !conversation.orderId && !closed && (
         <details className={cardClasses({ padding: "sm", className: "mb-4" })}>
           <summary className="min-h-11 py-2 font-bold">{t("Maxsus taklif yuborish")}</summary>
           <OfferForm conversationId={conversation.id} services={myServices} />
@@ -93,6 +95,7 @@ export default async function ConversationPage(props: { params: Promise<{ conver
         meId={user.id}
         initialStatus={initialStatus}
         initialMessages={messages.map((m) => ({ ...shownMessage(m, user.id), createdAt: m.createdAt.toISOString() }))}
+        initialClosed={closed}
       />
     </Container>
   );

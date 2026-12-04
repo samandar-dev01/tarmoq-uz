@@ -36,7 +36,7 @@ export const POST = handle(async (req, ctx: Ctx) => {
     await postOrderMessage(
       order.id, user.id,
       input.type === "EXTEND" ? `Muddatni ${input.extraDays} kunga uzaytirishni soʻrayman: ${input.reason}` : `Buyurtmani bekor qilishni soʻrayman: ${input.reason}`,
-      tx, "request",
+      tx, "request", input.reason,
     );
     return r;
   });

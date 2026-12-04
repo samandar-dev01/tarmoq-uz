@@ -48,7 +48,7 @@ test("a message with a phone number is marked, and the admin finds the chat, rea
   // The list: this chat is there with its tag, and listing it writes no audit row.
   await page.goto("/admin/chats");
   await settled(page);
-  const card = page.getByTestId("chat-card").filter({ has: page.locator(`a[href="/admin/chats/${chatId}"]`) });
+  const card = page.getByTestId("chat-card").filter({ has: page.locator(`a[href^="/admin/chats/${chatId}"]`) });
   await expect(card).toBeVisible();
   await expect(card.getByText("telefon raqami")).toBeVisible();
   await expect(card.getByText("1 ta belgilangan xabar")).toBeVisible();
@@ -56,8 +56,8 @@ test("a message with a phone number is marked, and the admin finds the chat, rea
   expect(await views(chatId)).toBe(before);
 
   // The chat: both messages in order, only the phone number one is highlighted, and the reading is logged once.
-  await card.getByRole("link", { name: "Oʻqish" }).click();
-  await expect(page).toHaveURL(new RegExp(`/admin/chats/${chatId}$`));
+  await card.getByTestId("chat-unseen").click(); // never opened, so the button says how many are new
+  await expect(page).toHaveURL(new RegExp(`/admin/chats/${chatId}#yangi$`));
   const messages = page.getByTestId("chat-message");
   await expect(messages).toHaveCount(2);
   await expect(messages.nth(0)).toContainText(ordinary);
@@ -79,7 +79,7 @@ test("a message with a phone number is marked, and the admin finds the chat, rea
   // "Hammasi" lists the chat too.
   await page.goto("/admin/chats?all=1");
   await settled(page);
-  await expect(page.getByTestId("chat-card").filter({ has: page.locator(`a[href="/admin/chats/${chatId}"]`) })).toBeVisible();
+  await expect(page.getByTestId("chat-card").filter({ has: page.locator(`a[href^="/admin/chats/${chatId}"]`) })).toBeVisible();
 });
 
 test("the admin reads the text of a custom offer inside the chat", async ({ page }) => {
@@ -119,7 +119,7 @@ test("chats older than the first hundred are on the next page", async ({ page })
   try {
     const total = (await prisma.message.groupBy({ by: ["conversationId"] })).length;
     const pages = Math.ceil(total / 100);
-    const oldest = page.locator(`a[href="/admin/chats/${ids[100]}"]`);
+    const oldest = page.locator(`a[href^="/admin/chats/${ids[100]}"]`);
 
     await login(page, "admin@demo.test");
     await page.goto("/admin/chats?all=1");

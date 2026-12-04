@@ -3,7 +3,7 @@ import { canBrowseCreators, requirePageRole } from "@/lib/auth";
 import { getT } from "@/i18n/server";
 import { listConversations } from "@/lib/messaging";
 import { ButtonLink } from "@/components/ui/ButtonLink";
-import { cardClasses } from "@/components/ui/Card";
+import { cardClasses, tagClasses } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -37,6 +37,7 @@ export default async function MessagesPage() {
                       {c.other.name}
                       {c.orderTitle ? <span data-user-content className="font-normal text-ink-soft">: {c.orderTitle}</span> : null}
                     </p>
+                    {c.closed && <p><span className={tagClasses("pomegranate")}>{t("Faol emas")}</span></p>}
                     <p {...(c.last ? { "data-user-content": true } : {})} className="truncate text-ink-soft">{c.last ? c.last.body.replace(/\s+/g, " ") : t("Hali xabarlar yoʻq")}</p>
                   </div>
                   {c.unread > 0 && (

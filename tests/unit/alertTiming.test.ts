@@ -85,7 +85,7 @@ vi.mock("@/lib/db", () => {
 });
 vi.mock("@/lib/auth", () => ({ requireRole: async () => run.user }));
 vi.mock("@/lib/orders", () => ({ getParticipantOrder: async () => ({ order: run.order, actor: run.actor }) }));
-vi.mock("@/lib/messaging", () => ({ postOrderMessage: async () => {} }));
+vi.mock("@/lib/messaging", () => ({ postOrderMessage: async () => {}, alertOnFlag: async () => {} }));
 vi.mock("@/lib/notifications", () => ({ notifyOrder: async () => {}, notifyUser: async () => {} }));
 vi.mock("@/lib/placeOrder", () => ({ createAcceptedAgreement: async () => {} }));
 vi.mock("@/lib/orderLock", () => ({ lockOrder: async () => {} }));

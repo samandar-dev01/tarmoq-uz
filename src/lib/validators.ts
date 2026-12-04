@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DOORS } from "./authRole";
+import { NO_CONTACTS_RULE, noContacts } from "./contacts";
 
 /** What a phone number may look like (sign-up and the settings page both use it): an optional +, then 7 to 20 digits, spaces, brackets and dashes. */
 export const PHONE_PATTERN = /^\+?[0-9 ()-]{7,20}$/;
@@ -20,7 +21,8 @@ export const telegramUsernameInput = z
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Ism-familiyangizni kiriting").max(80),
+    // Everyone sees a name (a creator's is public), so it may not hold a contact.
+    name: z.string().trim().min(2, "Ism-familiyangizni kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE),
     email: z.string().trim().toLowerCase().email("Email manzilini toʻgʻri kiriting"),
     // bcrypt only uses the first 72 bytes, so cap there
     password: z.string().min(8, "Parol kamida 8 ta belgidan iborat boʻlsin").max(72),

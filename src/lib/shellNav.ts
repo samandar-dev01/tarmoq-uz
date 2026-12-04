@@ -57,7 +57,8 @@ const ADMIN_LINKS: SideEntry[] = [
   { kind: "link", href: "/admin/payments", label: "Toʻlovlar", icon: "transfer" },
   { kind: "link", href: "/admin/payouts", label: "Ijodkorlarga toʻlov", icon: "wallet" },
   { kind: "link", href: "/admin/reviews", label: "Sharhlar", icon: "star" },
-  { kind: "link", href: "/admin/chats", label: "Suhbatlar", icon: "mail" },
+  // For an admin the count is the messages they have not seen (src/lib/adminUnread.ts).
+  { kind: "link", href: "/admin/chats", label: "Suhbatlar", icon: "mail", badge: "messages" },
 ];
 // For the owner alone: adding admin accounts, and what each admin has done.
 const OWNER_LINKS: SideEntry[] = [

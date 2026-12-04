@@ -41,7 +41,7 @@ function useUnread(initial: Unread) {
     };
     const timer = setInterval(ask, EVERY_MS);
     // Opening the messages or notifications page changes the counts at once.
-    if (path.startsWith("/messages") || path === "/notifications") void ask();
+    if (path.startsWith("/messages") || path.startsWith("/admin/chats") || path === "/notifications") void ask();
     return () => clearInterval(timer);
   }, [path, t]);
   return unread;

@@ -4,7 +4,8 @@ import { requireRole, requireUser } from "@/lib/auth";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
 import { detectChatFlags } from "@/lib/chatFlags";
 import { shownMessage } from "@/lib/contacts";
-import { alertOnFirstFlag, assertParticipant, getParticipantConversation, hasUnreadFromOthers, lastSeenByOther, markRead } from "@/lib/messaging";
+import { CHAT_CLOSED, chatClosed } from "@/lib/chatClosed";
+import { alertOnFlag, assertParticipant, getParticipantConversation, hasUnreadFromOthers, lastSeenByOther, markRead } from "@/lib/messaging";
 import { isOnline } from "@/lib/presence";
 import { isTyping, stopTyping } from "@/lib/typing";
 import { rateLimit } from "@/lib/rateLimit";
@@ -46,6 +47,8 @@ export const GET = handle(async (req, ctx: Ctx) => {
     messages: messages.map((m) => shownMessage(m, user.id)),
     presence: { online: isOnline(other.lastSeenAt), lastSeenAt: other.lastSeenAt },
     typing: isTyping(params.id, other.id),
+    // The open page puts its writing box away when this turns true.
+    closed: await chatClosed(user.id, other.id),
     seenId: await lastSeenByOther(params.id, user.id),
   });
 });
@@ -55,12 +58,13 @@ export const POST = handle(async (req, ctx: Ctx) => {
   const user = await requireRole("CLIENT", "PROVIDER");
   const { body } = sendSchema.parse(await readJson(req));
   const { other } = await getParticipantConversation(params.id, user.id);
+  if (await chatClosed(user.id, other.id)) throw new HttpError(409, CHAT_CLOSED);
   if (!rateLimit(`msg:${user.id}`, 30, 60 * 1000)) throw new HttpError(429, "Xabarlarni juda tez yuboryapsiz. Sal sekinroq.");
   // Marks the message when it looks like a phone number, a card, a Telegram name or "pay me directly". It blocks nothing and
   // the flags never leave the server (`select` below leaves them out); the owner reads marked chats at /admin/chats.
   const flags = detectChatFlags(body);
   const message = await prisma.message.create({ data: { conversationId: params.id, senderId: user.id, body, flags }, select });
-  if (flags.length > 0) void alertOnFirstFlag(params.id, message.id, flags);
+  void alertOnFlag(params.id, flags);
   stopTyping(params.id, user.id);
   const sent = shownMessage(message, user.id);
   return ok({ message: sent }, 201);

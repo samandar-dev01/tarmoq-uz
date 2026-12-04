@@ -25,7 +25,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const [user, theme, locale] = await Promise.all([getCurrentUser(), getTheme(), getLocale()]);
   const t = translator(locale);
   // A signed-in person's unread messages and notifications, for the badges.
-  const unread = user ? await unreadCounts(user.id) : null;
+  const unread = user ? await unreadCounts(user.id, user.role) : null;
   const framed = buttonClasses({ variant: "outline", size: "sm", className: "flex-1" });
   return (
     <DrawerProvider>
