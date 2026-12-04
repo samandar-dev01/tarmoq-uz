@@ -572,14 +572,17 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await page.getByLabel("Заголовок").fill("Мобильный видеограф для Reels и мероприятий");
     await page.getByLabel("О себе").fill("Снимаю и монтирую вертикальные ролики для кафе, магазинов и мероприятий уже пять лет. Работаю быстро и аккуратно.");
     await categories.selectOption({ label: "Мобильная съёмка" });
+    // A new profile is a draft: the draft button keeps everything typed so far and says so; the value sent is the category's id.
     const step1 = page.waitForRequest((r) => r.url().endsWith("/api/profile") && r.method() === "PUT");
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
-    const body1 = (await step1).postDataJSON() as { step: number; data: { categoryId: string; headline: string } };
+    await page.getByRole("button", { name: "Сохранить как черновик" }).click();
+    const body1 = (await step1).postDataJSON() as { step: number; draft: boolean; data: { categoryId: string; headline: string } };
     expect(body1.step).toBe(1);
+    expect(body1.draft).toBe(true);
     expect(body1.data.headline).toBe("Мобильный видеограф для Reels и мероприятий");
     const mobileId = await categories.evaluate((el) => (el as HTMLSelectElement).selectedOptions[0]!.value);
     expect(body1.data.categoryId).toBe(mobileId);
-    await expect(page.getByText("Сохранено.")).toBeVisible();
+    await expect(page.getByText("Черновик сохранён.")).toBeVisible();
+    await page.getByRole("button", { name: "Далее" }).click();
 
     // Step 2: cities and languages in Russian, values in Uzbek.
     const cities = page.getByLabel("Город");
@@ -593,32 +596,33 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await page.getByLabel("Район (необязательно)").fill("Чиланзар");
     await page.locator("fieldset label", { hasText: "Русский" }).locator("input").check();
     await page.locator("fieldset label", { hasText: "Узбекский" }).locator("input").check();
+    // "Далее" saves the draft on the way (the request is the same shape, with the next step in it).
     const step2 = page.waitForRequest((r) => r.url().endsWith("/api/profile") && r.method() === "PUT");
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
+    await page.getByRole("button", { name: "Далее" }).click();
     const body2 = (await step2).postDataJSON() as { step: number; data: { city: string; languages: string[]; district: string } };
     expect(body2.data.city).toBe("Toshkent");
     expect(body2.data.languages.sort()).toEqual(["Oʻzbek", "Rus"]);
     expect(body2.data.district).toBe("Чиланзар"); // what the creator typed is sent as typed
 
-    // Step 3: a package, with its Russian labels and a server field error.
+    // Step 3: a package, with its Russian labels and a server field error (a draft allows gaps, not a value outside the limits).
     await expect(page.getByRole("heading", { level: 3, name: "Пакет 1" })).toBeVisible();
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
-    await expect(page.getByText("Введите название")).toBeVisible();
-    await expect(page.getByText("Напишите, что входит в пакет (не менее 10 символов)")).toBeVisible();
-    await expect(page.getByText("Укажите цену").first()).toBeVisible();
     await page.getByLabel("Название").fill("Reels за один день");
     await page.getByLabel("Что входит?").fill("Съёмка до двух часов и монтаж одного вертикального ролика.");
     await page.getByLabel("Цена (сум)").fill("250000");
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
-    await expect(page.getByText("Добавьте ссылки на лучшие работы (YouTube, Instagram, Google Drive или изображение). Ссылки должны начинаться с https://.")).toBeVisible();
+    await page.getByLabel("Срок (дни)").fill("0");
+    await page.getByRole("button", { name: "Сохранить как черновик" }).click();
+    await expect(page.getByText("Не менее 1 дня")).toBeVisible();
+    await page.getByLabel("Срок (дни)").fill("3");
+    await page.getByRole("button", { name: "Далее" }).click();
 
     // Step 4 and 5: the portfolio, then the check, in Russian with Russian names of the stored values.
+    await expect(page.getByLabel("Ссылка на видео")).toBeVisible(); // the move waits for the save: do not type into step 3 meanwhile
     await page.getByLabel("Название").fill("Рилс для кафе");
     await page.getByLabel("Ссылка на видео").fill("http://example.com/reel");
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
+    await page.getByRole("button", { name: "Сохранить как черновик" }).click();
     await expect(page.getByText("Ссылка должна начинаться с https://")).toBeVisible();
     await page.getByLabel("Ссылка на видео").fill("https://example.com/reel");
-    await page.getByRole("button", { name: "Сохранить и продолжить" }).click();
+    await page.getByRole("button", { name: "Далее" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Проверьте профиль" })).toBeVisible();
     await expect(page.getByText("Локация", { exact: true })).toBeVisible();
     await expect(page.getByText("Ташкент, Чиланзар")).toBeVisible();
