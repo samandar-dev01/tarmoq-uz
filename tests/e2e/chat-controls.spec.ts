@@ -170,3 +170,68 @@ test("suspending a creator closes their chats for both, and reinstating opens th
   await expect(page.getByRole("button", { name: "Yuborish" })).toBeVisible();
   expect((await say(client.ctx, chatId, "Yana salom")).status()).toBe(201);
 });
+
+test("a creator can send a portfolio link to themselves; the admin is warned before approving it", async ({ page, browser }) => {
+  const me = await registerApi("PROVIDER");
+  const category = await prisma.category.findFirstOrThrow();
+  const link = "https://t.me/yangi_mobilograf";
+  const saved = await me.ctx.put("/api/profile", {
+    data: {
+      step: 4,
+      draft: true,
+      data: {
+        headline: "Toʻy va tadbirlar uchun video", bio: "", categoryId: category.id, city: "Toshkent", district: "", equipment: "", languages: ["Oʻzbek"],
+        services: [{ title: "Reel", description: "Bitta vertikal video, montaj bilan.", price: 200_000, deliveryDays: 3, revisions: 1, subcategory: null, questions: [], faq: [] }],
+        items: [{ title: "Mening ishim", videoUrl: link, imageUrl: "" }],
+      },
+    },
+  });
+  expect(saved.status()).toBe(200);
+  const profile = () => prisma.providerProfile.findFirstOrThrow({ where: { user: { email: me.email } } });
+
+  // The creator, in the form: nothing stops them.
+  await page.goto("/login?role=provider"); // not login(): it only knows which door the demo accounts use
+  await settled(page);
+  await page.getByLabel("Email").fill(me.email);
+  await page.getByLabel("Parol").fill("Passw0rd!x");
+  await page.getByRole("button", { name: "Kirish" }).click();
+  await expect(page).not.toHaveURL(/login/);
+  await page.goto("/dashboard/provider/profile/wizard");
+  await settled(page);
+  await page.getByRole("button", { name: /Tekshirish$/ }).click();
+  await page.getByRole("button", { name: "Tekshiruvga yuborish" }).click();
+  await expect.poll(async () => (await profile()).status).toBe("PENDING_REVIEW");
+  const { id } = await profile();
+
+  // The admin, without having seen the warning (an old page): refused.
+  const admin = await apiAs("admin@demo.test");
+  const act = (data: object) => admin.patch(`/api/admin/providers/${id}`, { data });
+  expect((await act({ action: "approve" })).status()).toBe(422);
+
+  // On the page: the link is written on the card, and approving asks first. "No" changes nothing.
+  const office = await (await browser.newContext({ baseURL: BASE })).newPage();
+  await login(office, "admin@demo.test");
+  await office.goto("/admin/providers");
+  await settled(office);
+  const card = office.getByTestId("provider-card").filter({ hasText: me.email });
+  await expect(card.getByTestId("contact-links")).toContainText(link);
+  let asked = "";
+  office.once("dialog", (dialog) => { asked = dialog.message(); void dialog.dismiss(); });
+  await card.getByRole("button", { name: "Tasdiqlash" }).click();
+  expect(asked).toContain(link);
+  expect((await profile()).status).toBe("PENDING_REVIEW");
+  office.once("dialog", (dialog) => void dialog.accept());
+  await card.getByRole("button", { name: "Tasdiqlash" }).click();
+  await expect.poll(async () => (await profile()).status).toBe("APPROVED");
+
+  // Now public: the approved link may stay, a new one of the kind may not be added.
+  const kept = { title: "Mening ishim", videoUrl: link };
+  const save = (items: object[]) => me.ctx.put("/api/profile", { data: { step: 4, data: { items } } });
+  expect((await save([kept, { title: "Yangi ish", videoUrl: "https://youtu.be/dQw4w9WgXcQ" }])).status()).toBe(200);
+  const added = await save([kept, { title: "Yangi ish", videoUrl: "https://linktr.ee/yangi" }]);
+  expect(added.status()).toBe(400);
+  expect(((await added.json()) as { issues: { path: string }[] }).issues.map((i) => i.path)).toEqual(["items.1.videoUrl"]);
+
+  // Out of the public lists again, so no other test sees this creator.
+  expect((await act({ action: "suspend" })).status()).toBe(200);
+});

@@ -138,6 +138,8 @@ export const errors: Record<string, string> = {
   "Telefon, karta, Telegram nomi yoki emailni oʻchiring (2-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 2).",
   "Telefon, karta, Telegram nomi yoki emailni oʻchiring (3-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 3).",
   "Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 4).",
+  "Bu havolani qoʻyib boʻlmaydi: Telegram, WhatsApp, Instagram profili, Linktree va Taplink mumkin emas. YouTube, TikTok, Instagram reel yoki Google Drive havolasini qoʻying.":
+    "Эту ссылку добавить нельзя: Telegram, WhatsApp, профиль Instagram, Linktree и Taplink запрещены. Добавьте ссылку на YouTube, TikTok, Instagram reels или Google Drive.",
   // ---- Saving a draft (src/app/api/profile/route.ts)
   "Qoralamani saqlash uchun avval 1-qadamda yoʻnalishni tanlang.": "Чтобы сохранить черновик, сначала выберите направление на шаге 1.",
   // ---- The test card (src/lib/payments/pure.ts), the receipt checks and the diagnostic stream

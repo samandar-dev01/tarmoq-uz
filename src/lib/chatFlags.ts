@@ -87,7 +87,7 @@ const PAYMENT_WORDS = [
 const HANDLE = [
   // "@name" (4 to 32 letters, digits, underscores) that is not the end of an e-mail address.
   /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9_]{3,31}(?![\p{L}\p{N}_])/u,
-  /(?<![\p{L}\p{N}])(?:t\.me|telegram\.me|telegram\.org|wa\.me|instagram\.com|ig\.me)(?![\p{L}\p{N}])/u,
+  /(?<![\p{L}\p{N}])(?:t\.me|telegram\.me|telegram\.org|wa\.me|instagram\.com|ig\.me|linktr\.ee|taplink\.(?:cc|at|ws))(?![\p{L}\p{N}])/u,
 ];
 
 const LINK = [

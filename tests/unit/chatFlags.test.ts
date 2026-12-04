@@ -53,7 +53,7 @@ describe("card numbers", () => {
 });
 
 describe("Telegram and other contact names", () => {
-  it.each(["menga @jasur_video yozing", "t.me/jasur_video", "https://t.me/abc123", "wa.me/998901234567"])("%s", (text) => {
+  it.each(["menga @jasur_video yozing", "t.me/jasur_video", "https://t.me/abc123", "wa.me/998901234567", "jasur_video.t.me", "linktr.ee/jasur", "taplink.cc/jasur"])("%s", (text) => {
     expect(flagsOf(text)).toContain("handle");
   });
 

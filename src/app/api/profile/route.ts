@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { ZodError, z } from "zod";
 import type { ProviderProfile } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
@@ -13,7 +13,7 @@ import { notifyProfileSubmitted } from "@/lib/notify";
 import { invalidatePublicListing } from "@/lib/publicCache";
 import { findCategory, findSubcategory } from "@/lib/catalog";
 import { MAX_FAQ, MAX_QUESTIONS, faqSchema, questionsSchema, readQa } from "@/lib/serviceDetails";
-import { NO_CONTACTS_RULE, hasContacts, hasPersonLink, noContacts } from "@/lib/contacts";
+import { LINK_RULE, NO_CONTACTS_RULE, hasContacts, hasPersonLink, noContacts, personLinks } from "@/lib/contacts";
 
 const httpsUrl = z
   .string()
@@ -22,8 +22,6 @@ const httpsUrl = z
   .url("Havolani toʻgʻri kiriting")
   .refine((u) => u.startsWith("https://"), "Havola https:// bilan boshlanishi kerak");
 const optionalUrl = z.preprocess((v) => (v === "" || v == null ? undefined : v), httpsUrl.optional());
-// A portfolio address everyone can open: not one that leads to the creator's Telegram, WhatsApp or Instagram profile.
-const workUrl = z.preprocess((v) => (v === "" || v == null ? undefined : v), httpsUrl.refine((u) => !hasPersonLink(u), NO_CONTACTS_RULE).optional());
 
 const step1 = z.object({
   headline: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(100, "100 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE),
@@ -60,7 +58,7 @@ const step4 = z.object({
   items: z
     .array(
       z
-        .object({ title: z.string().trim().min(2, "Nomini kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE), videoUrl: workUrl, imageUrl: workUrl })
+        .object({ title: z.string().trim().min(2, "Nomini kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE), videoUrl: optionalUrl, imageUrl: optionalUrl })
         .refine((i) => i.videoUrl || i.imageUrl, { message: "Video yoki rasm havolasini qoʻshing", path: ["videoUrl"] }),
     )
     .max(8, "Koʻpi bilan 8 ta ish qoʻshishingiz mumkin"),
@@ -214,7 +212,8 @@ async function incomplete(profileId: string): Promise<string[]> {
     problems.push("Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).");
   }
   if (p.portfolio.length === 0) problems.push("Portfolioga kamida bitta ish qoʻshing (4-qadam).");
-  else if (dirty(...p.portfolio.map((i) => i.title)) || p.portfolio.some((i) => hasPersonLink(`${i.videoUrl ?? ""} ${i.imageUrl ?? ""}`))) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).");
+  // A link to the creator's Telegram or profile does not stop sending: the admin is warned about it before approving.
+  else if (dirty(...p.portfolio.map((i) => i.title))) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).");
   else if (!step4.safeParse({ items: p.portfolio }).success) problems.push("Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).");
   return problems;
 }
@@ -309,6 +308,18 @@ export const PUT = handle(async (req) => {
   } else if (step === 4) {
     const input = step4.parse(data);
     const profileId = profile!.id;
+    // Before approval any link is taken, because the admin sees it and decides. A public profile is not checked again,
+    // so it keeps the links it already holds but takes no new one that leads to the creator.
+    if (profile!.status === "APPROVED") {
+      const works = await prisma.portfolioItem.findMany({ where: { profileId }, select: { videoUrl: true, imageUrl: true } });
+      const held = new Set(personLinks(works));
+      const refused = input.items.flatMap((item, i) =>
+        (["videoUrl", "imageUrl"] as const)
+          .filter((field) => item[field] && hasPersonLink(item[field]!) && !held.has(item[field]!))
+          .map((field) => ({ code: "custom" as const, path: ["items", i, field], message: LINK_RULE.message })),
+      );
+      if (refused.length) throw new ZodError(refused);
+    }
     await prisma.$transaction([
       prisma.portfolioItem.deleteMany({ where: { profileId } }),
       prisma.portfolioItem.createMany({

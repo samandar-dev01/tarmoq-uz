@@ -21,9 +21,10 @@ type Range = [start: number, end: number];
 const EMAIL = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,8}\.[a-z]{2,24}/gi;
 // "@name", but not the middle of an email address.
 const HANDLE = /(?<![\p{L}\p{N}_.@])@[a-z][a-z0-9_]{3,31}(?![\p{L}\p{N}_])/giu;
-// Links that lead to a person. An Instagram post or reel is left alone: clients send them as examples of what they want.
+// Links that lead to a person, or to a page of their contacts (Linktree, Taplink). "name.t.me" is Telegram's other way of
+// writing "t.me/name". An Instagram post or reel is left alone: clients send them as examples of what they want.
 const PERSON_LINK =
-  /(?<![\p{L}\p{N}.-])(?:https?:\/\/)?(?:www\.)?(?:(?:t\.me|telegram\.me|telegram\.dog|wa\.me|ig\.me|api\.whatsapp\.com|chat\.whatsapp\.com)\/[^\s<>"]+|instagram\.com\/(?!(?:p|reel|reels|tv|explore)\/)[^\s<>"]+)/giu;
+  /(?<![\p{L}\p{N}.-])(?:https?:\/\/)?(?:www\.)?(?:(?:t\.me|telegram\.me|telegram\.dog|wa\.me|ig\.me|api\.whatsapp\.com|chat\.whatsapp\.com|linktr\.ee|taplink\.(?:cc|at|ws))\/[^\s<>"]+|[a-z][a-z0-9_]{3,31}\.t\.me(?![\p{L}\p{N}_-]|\.[\p{L}\p{N}])(?:\/[^\s<>"]*)?|instagram\.com\/(?!(?:p|reel|reels|tv|explore)\/)[^\s<>"]+)/giu;
 
 // 16 to 19 digits in a row, or four groups of four.
 const CARD = /(?<!\d)(?:\d{16,19}|\d{4}(?:[ .-]{1,2}\d{4}){3})(?!\d)/g;
@@ -70,6 +71,13 @@ export const hasContacts = (text: string) => contactRanges(text).length > 0;
  * left out on purpose, because a video's own address often holds a long run of digits.
  */
 export const hasPersonLink = (url: string) => matches(PERSON_LINK, url).length > 0;
+
+/** The portfolio addresses (video or picture) that are such links. */
+export const personLinks = (works: { videoUrl?: string | null; imageUrl?: string | null }[]) =>
+  works.flatMap((work) => [work.videoUrl, work.imageUrl]).filter((url): url is string => !!url && hasPersonLink(url));
+
+/** What a creator with a public profile is told under a new address of this kind: what may not be there, and what may. */
+export const LINK_RULE = { message: "Bu havolani qoʻyib boʻlmaydi: Telegram, WhatsApp, Instagram profili, Linktree va Taplink mumkin emas. YouTube, TikTok, Instagram reel yoki Google Drive havolasini qoʻying." };
 
 /** For zod: `.refine(noContacts, NO_CONTACTS_RULE)`. */
 export const noContacts = (text: string) => !hasContacts(text);

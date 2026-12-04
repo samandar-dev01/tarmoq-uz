@@ -18,7 +18,18 @@ describe("a name may not hold a contact", () => {
 });
 
 describe("a portfolio address may not lead to a person", () => {
-  it.each(["https://t.me/jasur_video", "https://wa.me/998901234567", "https://www.instagram.com/jasur.video"])("%s is a way to a person", (url) => {
+  it.each([
+    "https://t.me/jasur_video",
+    "https://t.me/+O-icY2WJEi0zZjAy",
+    "https://jasur_video.t.me",
+    "https://jasur_video.t.me/12",
+    "yozing jasur_video.t.me.",
+    "https://wa.me/998901234567",
+    "https://www.instagram.com/jasur.video",
+    "https://linktr.ee/jasur",
+    "https://taplink.cc/jasur",
+    "https://www.taplink.at/jasur",
+  ])("%s is a way to a person", (url) => {
     expect(hasPersonLink(url)).toBe(true);
   });
 
@@ -28,6 +39,11 @@ describe("a portfolio address may not lead to a person", () => {
     "https://www.instagram.com/reel/C1a2b3c4d5/",
     "https://www.tiktok.com/@studio/video/7301234567890123456",
     "https://images.unsplash.com/photo-1519741497674-611481863552",
+    "https://www.tiktok.com/@studio",
+    "https://youtube.com/@studio",
+    "https://drive.google.com/file/d/1AbCdEf/view",
+    "https://jasur.t.media/video",
+    "https://mylinktr.ee.example.com/x",
   ])("%s is a work", (url) => {
     expect(hasPersonLink(url)).toBe(false);
   });
