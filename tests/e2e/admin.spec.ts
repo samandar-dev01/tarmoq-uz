@@ -75,3 +75,32 @@ test("the user list never offers an admin account", async ({ page }) => {
   await settled(page);
   await expect(page.getByText("Hech kim topilmadi")).toBeVisible();
 });
+
+// The servers the suite starts set OWNER_EMAIL to the demo admin (playwright.config.ts, scripts/e2e-prod/run.sh).
+test("the owner adds an admin, who signs in but can not add admins", async ({ page }) => {
+  const email = `helper-${Date.now()}@e2e.test`;
+  await login(page, "admin@demo.test");
+  await page.goto("/admin/admins");
+  await settled(page);
+
+  await page.getByLabel("Ism-familiya").fill("Yordamchi Admin");
+  await page.getByLabel("Yangi adminning emaili").fill(email);
+  await page.getByLabel("Sizning parolingiz").fill("wrong-password");
+  await page.getByRole("button", { name: "Admin qoʻshish" }).click();
+  await expect(page.getByText("Joriy parol notoʻgʻri.").first()).toBeVisible();
+
+  await page.getByLabel("Sizning parolingiz").fill("Demo12345!");
+  await page.getByRole("button", { name: "Admin qoʻshish" }).click();
+  const shown = page.getByTestId("temp-password");
+  await expect(shown).toBeVisible();
+  const temp = (await shown.innerText()).trim();
+  await expect(page.getByTestId("admin-card").filter({ hasText: email })).toHaveCount(1);
+
+  const helper = await pwRequest.newContext({ baseURL: BASE });
+  expect((await helper.post("/api/auth/login", { data: { email, password: temp, role: "admin" } })).status()).toBe(200);
+  expect((await helper.get("/admin", { maxRedirects: 0 })).status()).toBe(200);
+  expect((await helper.get("/admin/admins", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+  const more = await helper.post("/api/admin/admins", { data: { name: "Uchinchi", email: `x-${email}`, currentPassword: temp } });
+  expect(more.status()).toBe(403);
+  await helper.dispose();
+});

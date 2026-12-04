@@ -18,7 +18,7 @@ const ROW = "flex min-h-11 w-full items-center gap-3 rounded-ctl px-3 text-[0.93
  * What is inside the side menu: the logo, the rows that fit who is looking (src/lib/shellNav.ts decides them), a visitor's two
  * ways in (only inside the drawer: on a wide screen they are in the top bar), and the Premium card. Drawn on the server.
  */
-export function Sidebar({ viewer, unreadMessages, t, locale }: { viewer: { role: AppRole } | null; unreadMessages: number; t: Translator; locale: Locale; }) {
+export function Sidebar({ viewer, unreadMessages, t, locale }: { viewer: { role: AppRole; isOwner?: boolean } | null; unreadMessages: number; t: Translator; locale: Locale; }) {
   const entries = sidebarLinks(viewer);
   const icon = (name: SideEntry["icon"]) => <Icon name={name} size={20} className="shrink-0" />;
 

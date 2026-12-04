@@ -11,6 +11,7 @@ import { getLocale } from "@/i18n/server";
 import { canBrowseCreators, getCurrentUser } from "@/lib/auth";
 import { CATALOG, catalogName } from "@/lib/catalog";
 import { unreadCounts } from "@/lib/notifications";
+import { isOwner } from "@/lib/owner";
 import { getTheme } from "@/lib/theme";
 import { Sidebar } from "./Sidebar";
 import { DrawerProvider, ShellColumn, SidebarFrame } from "./SidebarDrawer";
@@ -32,7 +33,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         {/* The sign-in and sign-up pages are bare: the logo, the form and the footer. No menu, no Premium card, no search. */}
         <HideOnAuthPages>
           <SidebarFrame label={t("Yon menyu")}>
-            <Sidebar viewer={user} unreadMessages={unread?.messages ?? 0} t={t} locale={locale} />
+            <Sidebar viewer={user && { role: user.role, isOwner: isOwner(user) }} unreadMessages={unread?.messages ?? 0} t={t} locale={locale} />
           </SidebarFrame>
         </HideOnAuthPages>
         <ShellColumn>
