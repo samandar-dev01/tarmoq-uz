@@ -13,6 +13,7 @@ import { notifyProfileSubmitted } from "@/lib/notify";
 import { invalidatePublicListing } from "@/lib/publicCache";
 import { findCategory, findSubcategory } from "@/lib/catalog";
 import { MAX_FAQ, MAX_QUESTIONS, faqSchema, questionsSchema, readQa } from "@/lib/serviceDetails";
+import { NO_CONTACTS_RULE, hasContacts, noContacts } from "@/lib/contacts";
 
 const httpsUrl = z
   .string()
@@ -23,15 +24,15 @@ const httpsUrl = z
 const optionalUrl = z.preprocess((v) => (v === "" || v == null ? undefined : v), httpsUrl.optional());
 
 const step1 = z.object({
-  headline: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(100, "100 ta belgidan oshmasin"),
+  headline: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(100, "100 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE),
   // Optional: a creator may leave it empty (an empty string is stored).
-  bio: z.string().trim().max(2000),
+  bio: z.string().trim().max(2000).refine(noContacts, NO_CONTACTS_RULE),
   categoryId: z.string().min(1, "Yoʻnalishni tanlang"),
 });
 const step2 = z.object({
   city: z.enum(CITIES, { errorMap: () => ({ message: "Shaharni tanlang" }) }),
-  district: z.string().trim().max(60).optional(),
-  equipment: z.string().trim().max(200).optional(),
+  district: z.string().trim().max(60).refine(noContacts, NO_CONTACTS_RULE).optional(),
+  equipment: z.string().trim().max(200).refine(noContacts, NO_CONTACTS_RULE).optional(),
   languages: z.array(z.enum(LANGUAGES)).min(1, "Kamida bitta tilni tanlang"),
 });
 const step3 = z.object({
@@ -39,8 +40,8 @@ const step3 = z.object({
     .array(
       z.object({
         id: z.string().optional(),
-        title: z.string().trim().min(3, "Nomini kiriting").max(80),
-        description: z.string().trim().min(10, "Nimalar kirishini yozing (kamida 10 ta belgi)").max(500),
+        title: z.string().trim().min(3, "Nomini kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE),
+        description: z.string().trim().min(10, "Nimalar kirishini yozing (kamida 10 ta belgi)").max(500).refine(noContacts, NO_CONTACTS_RULE),
         price: z.number({ required_error: "Narxni kiriting", invalid_type_error: "Narxni kiriting" }).int().min(20000, "Eng kam narx — 20 000 soʻm").max(50_000_000),
         deliveryDays: z.number({ required_error: "Kunlar sonini kiriting", invalid_type_error: "Kunlar sonini kiriting" }).int().min(1, "Kamida 1 kun").max(60),
         revisions: z.number({ required_error: "Tuzatishlar sonini kiriting", invalid_type_error: "Tuzatishlar sonini kiriting" }).int().min(0).max(10),
@@ -57,7 +58,7 @@ const step4 = z.object({
   items: z
     .array(
       z
-        .object({ title: z.string().trim().min(2, "Nomini kiriting").max(80), videoUrl: optionalUrl, imageUrl: optionalUrl })
+        .object({ title: z.string().trim().min(2, "Nomini kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE), videoUrl: optionalUrl, imageUrl: optionalUrl })
         .refine((i) => i.videoUrl || i.imageUrl, { message: "Video yoki rasm havolasini qoʻshing", path: ["videoUrl"] }),
     )
     .max(8, "Koʻpi bilan 8 ta ish qoʻshishingiz mumkin"),
@@ -190,21 +191,28 @@ async function saveDraft(user: { id: string; name: string }, profile: ProviderPr
 
 /**
  * What is still missing before a profile can go to the admin. Reads what is stored, with the full rules of every step, because a
- * draft may have been saved with gaps. Each sentence says which step to go back to.
+ * draft may have been saved with gaps. Each sentence says which step to go back to. A draft may also hold a contact; the profile
+ * is public, so every step is checked for one here.
  */
 async function incomplete(profileId: string): Promise<string[]> {
   const p = await prisma.providerProfile.findUniqueOrThrow({
     where: { id: profileId },
     include: { services: { where: { isActive: true } }, portfolio: true },
   });
+  const dirty = (...texts: (string | null)[]) => texts.some((text) => !!text && hasContacts(text));
   const problems: string[] = [];
-  if (!step1.safeParse({ headline: p.headline, bio: p.bio, categoryId: p.categoryId }).success) problems.push("Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).");
+  if (dirty(p.headline, p.bio)) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (1-qadam).");
+  else if (!step1.safeParse({ headline: p.headline, bio: p.bio, categoryId: p.categoryId }).success) problems.push("Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).");
+  if (dirty(p.district, p.equipment)) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (2-qadam).");
   if (p.languages.length === 0) problems.push("Kamida bitta tilni tanlang (2-qadam).");
+  const written = p.services.flatMap((s) => [s.title, s.description, ...s.questions, ...readQa(s.faq).flatMap((f) => [f.question, f.answer])]);
   if (p.services.length === 0) problems.push("Kamida bitta paket qoʻshing (3-qadam).");
+  else if (dirty(...written)) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (3-qadam).");
   else if (!step3.safeParse({ services: p.services.map((s) => ({ ...s, faq: readQa(s.faq) })) }).success) {
     problems.push("Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).");
   }
   if (p.portfolio.length === 0) problems.push("Portfolioga kamida bitta ish qoʻshing (4-qadam).");
+  else if (dirty(...p.portfolio.map((i) => i.title))) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).");
   else if (!step4.safeParse({ items: p.portfolio }).success) problems.push("Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).");
   return problems;
 }

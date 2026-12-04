@@ -14,7 +14,18 @@ export type TermsInput = {
   notes?: string;
 };
 
+/** Clause 12, in both languages. Agreements accepted before it was added do not have it (see russianReading). */
+const OUTSIDE_PAYMENT_UZ =
+  "12. Toʻlov faqat Tarmoq orqali: tomonlar bu xizmat va unga qoʻshimcha ishlar uchun pulni platformadan tashqarida toʻlamaydi va qabul qilmaydi. Bu qoidani buzgan tomon platformadan chetlashtirilishi mumkin.";
+const OUTSIDE_PAYMENT_RU =
+  "12. Оплата только через Tarmoq: стороны не платят и не принимают деньги за эту услугу и дополнительные работы к ней вне платформы. Сторона, нарушившая это правило, может быть удалена с платформы.";
+
 export function buildTermsText(t: TermsInput): string {
+  return `${elevenClauses(t)}\n${OUTSIDE_PAYMENT_UZ}`;
+}
+
+/** The template as it was before clause 12, which stored agreements still hold word for word. */
+export function elevenClauses(t: TermsInput): string {
   return [
     `XIZMAT KOʻRSATISH KELISHUVI (${t.version}-versiya)`,
     `1. Tomonlar: Mijoz ${t.clientName} va Ijodkor ${t.providerName}.`,
@@ -42,7 +53,7 @@ export function hashTerms(t: Pick<TermsInput, "orderId" | "version" | "price" | 
 // THE RUSSIAN READING OF AN AGREEMENT (information only)
 //
 // The stored `Agreement.termsText` is Uzbek, it is what both people accepted and what the hash above fingerprints, and it
-// stays the only binding text. A Russian reader is shown, ABOVE it, a Russian rendering of the same eleven clauses filled
+// stays the only binding text. A Russian reader is shown, ABOVE it, a Russian rendering of the same clauses filled
 // with the very same figures, names and notes. That rendering is never stored and never hashed; the page labels it as an
 // informational translation. Nothing below changes `buildTermsText`, so no stored text or hash ever changes.
 //
@@ -59,10 +70,14 @@ export type TermsFigures = Omit<TermsInput, "orderId">;
 const NO_NOTES = "Yoʻq.";
 
 /**
- * The same eleven clauses in Russian, filled with the same values. Pure. Money and the fee are written as in the Uzbek text
+ * The same clauses in Russian, filled with the same values. Pure. Money and the fee are written as in the Uzbek text
  * (the same whole numbers), only the word «сум» and the grouping are Russian.
  */
 export function renderAgreementRu(t: TermsFigures): string {
+  return `${elevenClausesRu(t)}\n${OUTSIDE_PAYMENT_RU}`;
+}
+
+function elevenClausesRu(t: TermsFigures): string {
   const fee = platformFee(t.price);
   // «Yoʻq.» is what the Uzbek template writes for no notes: a creator who wrote exactly that meant the same.
   const written = t.notes?.trim();
@@ -120,5 +135,8 @@ export function readTerms(termsText: string): TermsFigures | null {
 export function russianReading(termsText: string): string | null {
   const figures = readTerms(termsText);
   if (!figures) return null;
-  return buildTermsText({ orderId: "", ...figures }) === termsText ? renderAgreementRu(figures) : null;
+  const filled = { orderId: "", ...figures };
+  if (buildTermsText(filled) === termsText) return renderAgreementRu(figures);
+  // Accepted before clause 12: the Russian text must not show a clause that person never accepted.
+  return elevenClauses(filled) === termsText ? elevenClausesRu(figures) : null;
 }

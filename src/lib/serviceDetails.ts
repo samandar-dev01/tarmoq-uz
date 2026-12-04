@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NO_CONTACTS_RULE, noContacts } from "./contacts";
 
 // What a creator may add to a package: questions the client answers when ordering it, and the creator's own questions
 // and answers about it. Pure, so the rules are unit tested.
@@ -11,14 +12,14 @@ export type Faq = { question: string; answer: string };
 export type Answer = Faq;
 
 export const questionsSchema = z
-  .array(z.string().trim().min(3, "Savol kamida 3 ta belgidan iborat boʻlsin").max(200, "Savol 200 ta belgidan oshmasin"))
+  .array(z.string().trim().min(3, "Savol kamida 3 ta belgidan iborat boʻlsin").max(200, "Savol 200 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE))
   .max(MAX_QUESTIONS, "Koʻpi bilan 5 ta savol qoʻshishingiz mumkin");
 
 export const faqSchema = z
   .array(
     z.object({
-      question: z.string().trim().min(3, "Savol kamida 3 ta belgidan iborat boʻlsin").max(200, "Savol 200 ta belgidan oshmasin"),
-      answer: z.string().trim().min(2, "Javobni yozing").max(600, "Javob 600 ta belgidan oshmasin"),
+      question: z.string().trim().min(3, "Savol kamida 3 ta belgidan iborat boʻlsin").max(200, "Savol 200 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE),
+      answer: z.string().trim().min(2, "Javobni yozing").max(600, "Javob 600 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE),
     }),
   )
   .max(MAX_FAQ, "Koʻpi bilan 5 ta savol-javob qoʻshishingiz mumkin");

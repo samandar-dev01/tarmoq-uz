@@ -8,6 +8,7 @@ export const errors: Record<string, string> = {
   "Belgilangan maydonlarni tekshiring.": "Проверьте отмеченные поля.",
   "Nimadir xato ketdi. Qayta urinib koʻring.": "Что-то пошло не так. Попробуйте ещё раз.",
   "Soʻrov juda katta.": "Запрос слишком большой.",
+  "Bu yerga telefon raqami, karta raqami, Telegram nomi yoki email yozib boʻlmaydi.": "Здесь нельзя писать номер телефона, номер карты, имя в Telegram или email.",
   "Soʻrov notoʻgʻri shaklda yuborildi.": "Запрос отправлен в неверном формате.",
   // ---- Signing in and up (src/lib/auth.ts, validators.ts, src/app/api/auth) ----
   "Davom etish uchun tizimga kiring.": "Войдите, чтобы продолжить.",
@@ -133,6 +134,10 @@ export const errors: Record<string, string> = {
   "Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).":
     "В каждом пакете должны быть название, описание того, что входит (не менее 10 символов), цена (не менее 20 000 сум) и срок (шаг 3).",
   "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).": "У каждой работы в портфолио должны быть название и ссылка на видео или изображение (шаг 4).",
+  "Telefon, karta, Telegram nomi yoki emailni oʻchiring (1-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 1).",
+  "Telefon, karta, Telegram nomi yoki emailni oʻchiring (2-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 2).",
+  "Telefon, karta, Telegram nomi yoki emailni oʻchiring (3-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 3).",
+  "Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).": "Удалите телефон, карту, имя в Telegram или email (шаг 4).",
   // ---- Saving a draft (src/app/api/profile/route.ts)
   "Qoralamani saqlash uchun avval 1-qadamda yoʻnalishni tanlang.": "Чтобы сохранить черновик, сначала выберите направление на шаге 1.",
   // ---- The test card (src/lib/payments/pure.ts), the receipt checks and the diagnostic stream

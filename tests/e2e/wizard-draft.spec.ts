@@ -121,6 +121,17 @@ test("the draft save of the API: only the direction is needed, a bad link is ref
     "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).",
   ]);
 
+  // A draft may hold a contact, but it cannot be sent with one: the profile is public.
+  const complete = {
+    headline: HEADLINE, languages: ["Rus"],
+    services: [{ id, title: "Reels", description: "Bir kunlik syomka va montaj.", price: 150000, deliveryDays: 3, revisions: 1 }],
+    items: [{ title: "Ish", videoUrl: "https://example.com/reel", imageUrl: "" }],
+  };
+  expect((await save({ ...complete, equipment: "Sony, tel 90 123 45 67" }, 5)).status()).toBe(200);
+  const withContact = await ctx.put("/api/profile", { data: { step: 5 } });
+  expect(withContact.status()).toBe(422);
+  expect((await withContact.json()).details.problems).toEqual(["Telefon, karta, Telegram nomi yoki emailni oʻchiring (2-qadam)."]);
+
   // Complete, it goes through; after that a draft save is refused (a sent profile is edited step by step).
   const full = await save({
     headline: HEADLINE, languages: ["Rus"],
