@@ -1,56 +1,55 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// alertOnFirstFlag: the owner is told about a chat once, when its first message with a contact or payment sign arrives.
-// The database and Telegram are stood in for: this checks only WHEN an alert goes out.
+// alertOnFlag and postOrderMessage: the owner is told about EVERY message with a contact or payment sign.
+// The database and Telegram are stood in for: this checks only WHEN an alert goes out and what is marked.
 
-const calls = vi.hoisted(() => ({ count: vi.fn(), notify: vi.fn() }));
+const calls = vi.hoisted(() => ({ create: vi.fn(), notify: vi.fn(), notifyOrder: vi.fn() }));
 
-vi.mock("@/lib/db", () => ({ prisma: { message: { count: calls.count } } }));
+vi.mock("@/lib/db", () => ({ prisma: { conversation: { findUnique: async () => ({ id: "conv1" }) }, message: { create: calls.create } } }));
 vi.mock("@/lib/notify", () => ({ notifyChatFlagged: calls.notify }));
+vi.mock("@/lib/notifications", () => ({ notifyOrder: calls.notifyOrder }));
 
-import { alertOnFirstFlag } from "@/lib/messaging";
+import { alertOnFlag, postOrderMessage } from "@/lib/messaging";
 
-describe("alertOnFirstFlag", () => {
-  beforeEach(() => {
-    calls.count.mockReset();
-    calls.notify.mockReset();
-    calls.notify.mockResolvedValue(true);
-    vi.spyOn(console, "error").mockImplementation(() => {});
+beforeEach(() => {
+  calls.create.mockReset();
+  calls.notify.mockReset();
+  calls.notify.mockResolvedValue(true);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+describe("alertOnFlag", () => {
+  it("sends an alert for every marked message, also the second and third of one chat", async () => {
+    await alertOnFlag("conv1", ["phone", "link"]);
+    await alertOnFlag("conv1", ["phone"]);
+    await alertOnFlag("conv1", ["card"]);
+    expect(calls.notify).toHaveBeenCalledTimes(3);
+    expect(calls.notify).toHaveBeenNthCalledWith(1, { conversationId: "conv1", flags: ["phone", "link"] });
   });
 
-  it("sends one alert, with the kinds and the chat id, when no earlier message in the chat was marked", async () => {
-    calls.count.mockResolvedValue(0);
-    await alertOnFirstFlag("conv1", "msg1", ["phone", "link"]);
-    expect(calls.notify).toHaveBeenCalledTimes(1);
-    expect(calls.notify).toHaveBeenCalledWith({ conversationId: "conv1", flags: ["phone", "link"] });
-    // It looks for an earlier alert-worthy message of this chat, not counting the one just sent.
-    const where = calls.count.mock.calls[0][0].where;
-    expect(where.conversationId).toBe("conv1");
-    expect(where.id).toEqual({ not: "msg1" });
-    expect(where.flags.hasSome).not.toContain("link");
-  });
-
-  it("sends nothing when an earlier message in the chat was already marked", async () => {
-    calls.count.mockResolvedValue(1);
-    await alertOnFirstFlag("conv1", "msg2", ["card"]);
-    expect(calls.notify).not.toHaveBeenCalled();
-  });
-
-  it("sends nothing for a link alone, and does not even ask the database", async () => {
-    await alertOnFirstFlag("conv1", "msg1", ["link"]);
-    expect(calls.count).not.toHaveBeenCalled();
-    expect(calls.notify).not.toHaveBeenCalled();
-  });
-
-  it("never throws when the database call fails, and sends nothing", async () => {
-    calls.count.mockRejectedValue(new Error("connection lost"));
-    await expect(alertOnFirstFlag("conv1", "msg1", ["handle"])).resolves.toBeUndefined();
+  it("sends nothing for an ordinary message or a link alone", async () => {
+    await alertOnFlag("conv1", []);
+    await alertOnFlag("conv1", ["link"]);
     expect(calls.notify).not.toHaveBeenCalled();
   });
 
   it("never throws when sending the alert fails", async () => {
-    calls.count.mockResolvedValue(0);
     calls.notify.mockRejectedValue(new Error("telegram down"));
-    await expect(alertOnFirstFlag("conv1", "msg1", ["messenger"])).resolves.toBeUndefined();
+    await expect(alertOnFlag("conv1", ["messenger"])).resolves.toBeUndefined();
+  });
+});
+
+describe("postOrderMessage", () => {
+  it("marks and alerts on the words a person typed into an order", async () => {
+    await postOrderMessage("o1", "u1", "Nizo ochildi: tel 90 123 45 67", undefined, "dispute", "tel 90 123 45 67");
+    expect(calls.create.mock.calls[0][0].data.flags).toEqual(["phone"]);
+    expect(calls.notify).toHaveBeenCalledWith({ conversationId: "conv1", flags: ["phone"] });
+  });
+
+  it("never marks the site's own sentences", async () => {
+    // "Oʻtkazma" is one of the payment words, and the site itself writes it.
+    await postOrderMessage("o1", "admin", "Administrator toʻlovni topa olmadi. Oʻtkazmani tekshirib, qayta urinib koʻring.");
+    expect(calls.create.mock.calls[0][0].data.flags).toEqual([]);
+    expect(calls.notify).not.toHaveBeenCalled();
   });
 });

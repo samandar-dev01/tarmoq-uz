@@ -16,7 +16,8 @@ const POLL_MS = 5000;
 /** "I am typing" is said at most this often. */
 const TYPING_EVERY_MS = 3000;
 
-export function ChatWindow({ conversationId, meId, initialMessages, initialStatus }: { conversationId: string; meId: string; initialMessages: ChatMessage[]; initialStatus: ChatStatus }) {
+/** `initialClosed`: the chat is no longer active (src/lib/chatClosed.ts): it can be read, nothing can be written. */
+export function ChatWindow({ conversationId, meId, initialMessages, initialStatus, initialClosed }: { conversationId: string; meId: string; initialMessages: ChatMessage[]; initialStatus: ChatStatus; initialClosed: boolean }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -26,6 +27,8 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
   const [error, setError] = useState<string | null>(null);
   const [pollError, setPollError] = useState(false);
   const [status, setStatus] = useState(initialStatus);
+  const [closed, setClosed] = useState(initialClosed);
+  const wasClosed = useRef(initialClosed);
   const typedAt = useRef(0);
   const lastId = useRef<string | undefined>(initialMessages.at(-1)?.id);
   const bottom = useRef<HTMLDivElement>(null);
@@ -53,6 +56,12 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
         if ((data.messages as ChatMessage[]).some((m) => m.senderId !== meId)) router.refresh();
         setStatus({ online: data.presence.online, lastSeenAt: data.presence.lastSeenAt, typing: data.typing, seenId: data.seenId });
         setPollError(false);
+        setClosed(data.closed);
+        // Closed or opened again while the page was up: the offers and forms above the chat are drawn again.
+        if (data.closed !== wasClosed.current) {
+          wasClosed.current = data.closed;
+          router.refresh();
+        }
       } catch {
         setPollError(true);
       }
@@ -120,9 +129,11 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
         <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${status.online ? "bg-turquoise" : "bg-ink-mute/40"}`} />
         {status.typing ? t("yozmoqda…") : status.online ? t("Onlayn") : status.lastSeenAt ? t("Oxirgi faollik: {when}", { when: formatMoment(new Date(status.lastSeenAt), locale) }) : t("Oflayn")}
       </p>
-      <p data-testid="contacts-note" className="border-b border-line bg-saffron-tint px-4 py-2 text-sm">
-        {t("Telefon, karta, Telegram nomi va email suhbatdoshga koʻrsatilmaydi. Toʻlov faqat Tarmoq orqali.")}
-      </p>
+      {!closed && (
+        <p data-testid="contacts-note" className="border-b border-line bg-saffron-tint px-4 py-2 text-sm">
+          {t("Telefon, karta, Telegram nomi va email suhbatdoshga koʻrsatilmaydi. Toʻlov faqat Tarmoq orqali.")}
+        </p>
+      )}
       <div className="flex-1 space-y-3 overflow-y-auto bg-paper p-4" aria-live="polite">
         {messages.length === 0 && <p className="py-10 text-center text-ink-soft">{t("Hali xabarlar yoʻq. Salom yozing!")}</p>}
         {messages.map((m, index) => {
@@ -148,22 +159,28 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
       </div>
       {pollError && <div className="border-t border-line px-4 py-2"><Alert variant="info">{t("Aloqa muammosi. Qayta uriniladi…")}</Alert></div>}
       {error && <div className="border-t border-line px-4 py-2"><Alert variant="error">{error}</Alert></div>}
-      <form onSubmit={send} className="flex items-end gap-3 border-t border-line bg-surface p-3">
-        <div className="flex-1">
-          <Field
-            as="textarea"
-            hideLabel
-            label={t("Xabar")}
-            rows={2}
-            value={text}
-            onChange={(e) => type(e.target.value)}
-            onKeyDown={onKey}
-            placeholder={t("Xabar yozing (Enter: yuborish, Shift+Enter: yangi qator)")}
-            className="resize-none"
-          />
-        </div>
-        <Button type="submit" loading={sending} disabled={!text.trim()}>{t("Yuborish")}</Button>
-      </form>
+      {closed ? (
+        <p data-testid="chat-closed" role="status" className="border-t border-line bg-pomegranate-tint px-4 py-4 text-center font-semibold text-pomegranate-deep">
+          {t("Bu suhbat endi faol emas. Yangi xabar yuborib boʻlmaydi.")}
+        </p>
+      ) : (
+        <form onSubmit={send} className="flex items-end gap-3 border-t border-line bg-surface p-3">
+          <div className="flex-1">
+            <Field
+              as="textarea"
+              hideLabel
+              label={t("Xabar")}
+              rows={2}
+              value={text}
+              onChange={(e) => type(e.target.value)}
+              onKeyDown={onKey}
+              placeholder={t("Xabar yozing (Enter: yuborish, Shift+Enter: yangi qator)")}
+              className="resize-none"
+            />
+          </div>
+          <Button type="submit" loading={sending} disabled={!text.trim()}>{t("Yuborish")}</Button>
+        </form>
+      )}
     </div>
   );
 }

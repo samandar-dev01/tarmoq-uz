@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { PHONE_PATTERN, telegramUsernameInput } from "./validators";
+import { NO_CONTACTS_RULE, noContacts } from "./contacts";
 
 // What the settings page may send. The rules for the name, phone, email and password are the ones sign-up uses
 // (src/lib/validators.ts); the extra messages here are for the cases sign-up leaves to the browser's own limits.
 // Nothing here ever takes a role, an active flag or an id from the client.
 
-const name = z.string().trim().min(2, "Ism-familiyangizni kiriting").max(80, "Ism 80 ta belgidan oshmasin");
+const name = z.string().trim().min(2, "Ism-familiyangizni kiriting").max(80, "Ism 80 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE);
 const email = z.string().trim().toLowerCase().email("Email manzilini toʻgʻri kiriting");
 // bcrypt only uses the first 72 bytes, so cap there (as sign-up does)
 const newPassword = z.string().min(8, "Parol kamida 8 ta belgidan iborat boʻlsin").max(72, "Parol 72 ta belgidan oshmasin");

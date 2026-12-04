@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
+import { totalUnseen, unseenChats } from "@/lib/adminUnread";
 import { formatMoment } from "@/lib/format";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, tagClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FlagTags, ROLE_WORD } from "@/components/admin/ChatFlagTags";
+import { RefreshOnMount } from "@/components/admin/RefreshOnMount";
 
 export const metadata = { title: "Admin: suhbatlar" };
 
@@ -16,7 +18,12 @@ export const metadata = { title: "Admin: suhbatlar" };
 const PER_PAGE = 100;
 
 export default async function AdminChats(props: { searchParams: Promise<{ all?: string; page?: string }> }) {
-  await requirePageRole("ADMIN");
+  const admin = await requirePageRole("ADMIN");
+  // What this admin has not seen, for the button on each chat and the numbers on the two choices.
+  const unseen = await unseenChats(admin.id);
+  const unseenIn = new Map(unseen.map((c) => [c.id, c.count]));
+  const newMarked = totalUnseen(unseen.filter((c) => c.marked));
+  const newAll = totalUnseen(unseen);
   const params = await props.searchParams;
   const showAll = params.all === "1";
   // Anything that is not a small whole number is the first page.
@@ -69,10 +76,11 @@ export default async function AdminChats(props: { searchParams: Promise<{ all?: 
 
   return (
     <>
+      <RefreshOnMount />
       <h1>Suhbatlar</h1>
       <p className="mt-2 flex flex-wrap gap-2">
-        <ButtonLink href="/admin/chats" variant="chip" aria-current={showAll ? undefined : "true"}>Belgilanganlar</ButtonLink>
-        <ButtonLink href="/admin/chats?all=1" variant="chip" aria-current={showAll ? "true" : undefined}>Hammasi</ButtonLink>
+        <ButtonLink href="/admin/chats" variant="chip" aria-current={showAll ? undefined : "true"}>Belgilanganlar{newMarked > 0 && ` · ${newMarked} yangi`}</ButtonLink>
+        <ButtonLink href="/admin/chats?all=1" variant="chip" aria-current={showAll ? "true" : undefined}>Hammasi{newAll > 0 && ` · ${newAll} yangi`}</ButtonLink>
       </p>
       <div className="mt-6 space-y-4">
         {groups.length === 0 ? (
@@ -92,6 +100,7 @@ export default async function AdminChats(props: { searchParams: Promise<{ all?: 
             if (!c) return null;
             const m = marked.get(g.conversationId);
             const last = g._max.createdAt;
+            const fresh = unseenIn.get(c.id) ?? 0;
             return (
               <Card key={g.conversationId} data-testid="chat-card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -106,7 +115,12 @@ export default async function AdminChats(props: { searchParams: Promise<{ all?: 
                       {last && <span className={tagClasses("paper")}>{showAll ? "Oxirgi xabar" : "Oxirgi belgilangan xabar"}: {formatMoment(last)}</span>}
                     </p>
                   </div>
-                  <ButtonLink href={`/admin/chats/${c.id}`} prefetch={false} variant="secondary" size="sm">Oʻqish</ButtonLink>
+                  {fresh > 0 ? (
+                    // Opens at the first message not seen yet.
+                    <ButtonLink href={`/admin/chats/${c.id}#yangi`} prefetch={false} variant="danger" size="sm" data-testid="chat-unseen">{fresh} ta yangi xabar</ButtonLink>
+                  ) : (
+                    <ButtonLink href={`/admin/chats/${c.id}`} prefetch={false} variant="secondary" size="sm">Oʻqish</ButtonLink>
+                  )}
                 </div>
               </Card>
             );

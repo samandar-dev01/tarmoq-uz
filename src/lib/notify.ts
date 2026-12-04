@@ -112,7 +112,7 @@ export function cancelAgreedMessage(p: { reference: string }): string {
 export const notifyCancelAgreed = (p: { reference: string }) => sendTelegram(cancelAgreedMessage(p));
 
 /**
- * A chat was marked for the first time. Only the KINDS of thing found go in ("phone, card"), never the words, a name or
+ * A message in a chat was marked (sent for every such message). Only the KINDS of thing found go in ("phone, card"), never the words, a name or
  * a number from the chat: Telegram keeps what it is sent. The owner reads the chat itself behind the sign-in at /admin/chats.
  */
 export function chatFlaggedMessage(p: { conversationId: string; flags: string[] }): string {

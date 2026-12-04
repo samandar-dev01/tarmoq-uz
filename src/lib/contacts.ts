@@ -65,6 +65,12 @@ function contactRanges(text: string): Range[] {
 
 export const hasContacts = (text: string) => contactRanges(text).length > 0;
 
+/**
+ * For an address field (a portfolio's video or picture): only a link that leads to a person counts. The number rules are
+ * left out on purpose, because a video's own address often holds a long run of digits.
+ */
+export const hasPersonLink = (url: string) => matches(PERSON_LINK, url).length > 0;
+
 /** For zod: `.refine(noContacts, NO_CONTACTS_RULE)`. */
 export const noContacts = (text: string) => !hasContacts(text);
 
