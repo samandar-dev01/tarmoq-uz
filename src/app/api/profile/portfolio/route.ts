@@ -24,8 +24,8 @@ const dropQuietly = (key: string, hasPoster: boolean) =>
   );
 
 /**
- * Puts up the creator's portfolio video (multipart: `file`, and the cover picture the browser took as `poster`), replacing
- * the one before it. Old link items are left in the database; nothing shows them.
+ * Puts up the creator's portfolio video (multipart: `file`, and the cover picture the browser took as `poster`). It
+ * replaces everything in the portfolio: the file before it, and the links of a profile from before uploads.
  */
 export const POST = handle(async (req) => {
   const user = await requireRole("PROVIDER");
@@ -80,8 +80,8 @@ export const POST = handle(async (req) => {
     saved = await prisma.$transaction(async (tx) => {
       // Two uploads at once (two tabs) take turns, so the profile never ends up with two files.
       await tx.$queryRaw`SELECT id FROM "ProviderProfile" WHERE id = ${profile.id} FOR UPDATE`;
-      const before = await tx.portfolioItem.findMany({ where: { profileId: profile.id, fileKey: { not: null } }, select: { id: true, fileKey: true, hasPoster: true } });
-      await tx.portfolioItem.deleteMany({ where: { id: { in: before.map((i) => i.id) } } });
+      const before = await tx.portfolioItem.findMany({ where: { profileId: profile.id, fileKey: { not: null } }, select: { fileKey: true, hasPoster: true } });
+      await tx.portfolioItem.deleteMany({ where: { profileId: profile.id } });
       const item = await tx.portfolioItem.create({
         data: { profileId: profile.id, title: "", fileKey: key, mimeType: contentType, fileSize: size, hasPoster: !!poster },
         select: { id: true, mimeType: true, hasPoster: true },

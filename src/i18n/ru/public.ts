@@ -145,6 +145,7 @@ export const publicPages: Record<string, string> = {
   "Maʼlumot": "Информация",
   "Portfolioga hali ish qoʻshilmagan": "В портфолио пока нет работ",
   "Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.": "Когда креатор добавит работы, они появятся здесь.",
+  "Videoni koʻrish": "Смотреть видео",
   "Profilni tahrirlab, Portfolio qadamida fayl yuklang.": "Отредактируйте профиль и загрузите файл на шаге «Портфолио».",
   "Sharhlar": "Отзывы",
   "Sharhlar buyurtma yakunlangandan keyin shu yerda paydo boʻladi.": "Отзывы появятся здесь после завершения заказа.",

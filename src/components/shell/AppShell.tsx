@@ -1,6 +1,7 @@
 import { CategoryBar } from "@/components/CategoryBar";
 import { Footer } from "@/components/Footer";
 import { HideOnAuthPages } from "@/components/HideOnAuthPages";
+import { ReplaceLinksWarning } from "@/components/ReplaceLinksWarning";
 import { buttonClasses } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
@@ -11,6 +12,8 @@ import { getLocale } from "@/i18n/server";
 import { canBrowseCreators, getCurrentUser } from "@/lib/auth";
 import { CATALOG, catalogName } from "@/lib/catalog";
 import { unreadCounts } from "@/lib/notifications";
+import { linkOnlyProfile } from "@/lib/portfolio";
+import { PHOTO_CATEGORY } from "@/lib/portfolioPure";
 import { getTheme } from "@/lib/theme";
 import { Sidebar } from "./Sidebar";
 import { DrawerProvider, ShellColumn, SidebarFrame } from "./SidebarDrawer";
@@ -25,6 +28,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   const t = translator(locale);
   // A signed-in person's unread messages and notifications, for the badges.
   const unread = user ? await unreadCounts(user.id) : null;
+  const oldLinks = user?.role === "PROVIDER" ? await linkOnlyProfile(user.id) : null;
   const framed = buttonClasses({ variant: "outline", size: "sm", className: "flex-1" });
   return (
     <DrawerProvider>
@@ -65,6 +69,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
               }))}
             />
           )}
+          {oldLinks && <ReplaceLinksWarning draft={oldLinks.status === "DRAFT"} live={oldLinks.status === "APPROVED"} allowPhoto={oldLinks.category.slug === PHOTO_CATEGORY} />}
           <main className="flex-1">{children}</main>
           <Footer />
         </ShellColumn>

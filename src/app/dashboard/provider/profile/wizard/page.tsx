@@ -11,9 +11,11 @@ export async function generateMetadata() {
   return { title: t("Ijodkor profilingiz") };
 }
 
-export default async function WizardPage() {
+export default async function WizardPage({ searchParams }: { searchParams: Promise<{ step?: string | string[] }> }) {
   const user = await requirePageRole("PROVIDER");
   const t = await getT();
+  // The warning about old links sends people straight to the portfolio step (?step=4).
+  const toPortfolio = (await searchParams).step === "4";
   const [profile, categories] = await Promise.all([
     prisma.providerProfile.findUnique({
       where: { userId: user.id },
@@ -50,7 +52,6 @@ export default async function WizardPage() {
     })),
     // The storage key stays on the server: the browser gets only what it needs to show the file.
     portfolio: profile.portfolio.filter((i) => i.fileKey).map(({ id, mimeType, hasPoster }) => ({ id, mimeType, hasPoster })),
-    hadLinks: profile.portfolio.some((i) => !i.fileKey),
   };
 
   return (
@@ -58,7 +59,7 @@ export default async function WizardPage() {
       <h1>{t("Ijodkor profilingiz")}</h1>
       <p className="mt-2 text-ink-soft">{t("Quyidagi qadamlarni bajaring. Yangi profillarni admin tekshiradi, shundan keyin ular ommaga chiqadi.")}</p>
       <div className="mt-8">
-        <ProfileWizard initial={initial} categories={categories} />
+        <ProfileWizard initial={initial} categories={categories} startStep={toPortfolio && profile ? 4 : undefined} />
       </div>
     </Container>
   );

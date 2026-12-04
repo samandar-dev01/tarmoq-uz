@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -27,8 +28,6 @@ export type WizardInitial = {
   city: string; district: string; equipment: string; languages: string[];
   services: ApiService[];
   portfolio: PortfolioMediaItem[];
-  /** Links added before uploads existed. */
-  hadLinks: boolean;
 } | null;
 
 const STEPS = [tk("Asosiy"), tk("Joylashuv"), tk("Paketlar"), tk("Portfolio"), tk("Tekshirish")];
@@ -41,15 +40,16 @@ const toRows = (s: ApiService[]): ServiceRow[] =>
     subcategory: x.subcategory ?? "", questions: (x.questions ?? []).join("\n"), faq: x.faq,
   }));
 
-export function ProfileWizard({ initial, categories }: { initial: WizardInitial; categories: { id: string; slug: string; name: string; nameRu: string | null }[] }) {
+export function ProfileWizard({ initial, categories, startStep }: { initial: WizardInitial; categories: { id: string; slug: string; name: string; nameRu: string | null }[]; startStep?: number }) {
   const ready = useHydrated();
+  const router = useRouter();
   const t = useT();
   const locale = useLocale();
   // The page hands the categories over in the order of their Uzbek names; a Russian reader finds them in Russian alphabetical order.
   // (Compared by code point, not with `Intl`, so the server and the browser always agree.)
   const categoryOptions = locale === "ru" ? [...categories].sort((a, b) => (categoryName(locale, a) < categoryName(locale, b) ? -1 : 1)) : categories;
   const [meta, setMeta] = useState({ slug: initial?.slug ?? null as string | null, status: (initial?.status ?? "DRAFT") as Status, wizardStep: initial?.wizardStep ?? 1 });
-  const [step, setStep] = useState(initial && initial.status === "DRAFT" ? Math.min(initial.wizardStep, 5) : 1);
+  const [step, setStep] = useState(startStep ?? (initial && initial.status === "DRAFT" ? Math.min(initial.wizardStep, 5) : 1));
 
   const [headline, setHeadline] = useState(initial?.headline ?? "");
   const [bio, setBio] = useState(initial?.bio ?? "");
@@ -315,10 +315,12 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
             <PortfolioUpload
               item={upload}
               allowPhoto={categories.find((c) => c.id === categoryId)?.slug === PHOTO_CATEGORY}
-              hadLinks={initial?.hadLinks ?? false}
               busy={uploading}
               onBusy={setUploading}
-              onUploaded={setUpload}
+              onUploaded={(item) => {
+                setUpload(item);
+                router.refresh(); // takes the warning about old links off the page
+              }}
             />
             {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting || uploading}>{forward}</Button>)}
           </form>

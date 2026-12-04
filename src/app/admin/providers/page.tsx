@@ -16,7 +16,7 @@ export default async function AdminProviders() {
     take: 200,
     include: {
       user: { select: { name: true, email: true } },
-      portfolio: { where: { fileKey: { not: null } }, select: { mimeType: true } },
+      portfolio: { select: { mimeType: true } },
       _count: { select: { services: { where: { isActive: true } } } },
     },
   });
@@ -40,7 +40,11 @@ export default async function AdminProviders() {
                     <span className={tagClasses("paper")}>{p.city}</span>
                     <span className={tagClasses("paper")}>{p._count.services} ta paket</span>
                     <span className={tagClasses("paper")}>
-                      {p.portfolio.length === 0 ? "Portfolio yoʻq" : p.portfolio[0]!.mimeType?.startsWith("video/") ? "Portfolio: video" : "Portfolio: rasm"}
+                      {p.portfolio.length === 0
+                        ? "Portfolio yoʻq"
+                        : !p.portfolio[0]!.mimeType
+                          ? "Portfolio: eski havolalar"
+                          : p.portfolio[0]!.mimeType.startsWith("video/") ? "Portfolio: video" : "Portfolio: rasm"}
                     </span>
                   </p>
                   <ButtonLink href={`/providers/${p.slug}`} variant="link" className="mt-2 inline-block text-sm">Profilni koʻrish</ButtonLink>

@@ -2,7 +2,8 @@
 import { useState } from "react";
 
 /**
- * A picture from a creator's portfolio, filling its card cover. If it can not be loaded, then the picture takes itself away (no broken-image mark) and the quiet panel under it shows.
+ * A picture from a creator's portfolio, filling its card cover. The address is the creator's own, so it may stop
+ * working: then the picture takes itself away (no broken-image mark) and the quiet panel under it shows.
  */
 export function CardPicture({ src }: { src: string }) {
   const [broken, setBroken] = useState(false);

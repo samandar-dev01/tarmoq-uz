@@ -92,7 +92,22 @@ export const dashboard: Record<string, string> = {
     "Загрузите одно лучшее видео или фото. Видео: MP4, MOV или WebM, не более {max} МБ.",
   "Eng yaxshi bitta videongizni yuklang: MP4, MOV yoki WebM, eng koʻpi {max} MB.": "Загрузите одно лучшее видео: MP4, MOV или WebM, не более {max} МБ.",
   "Unda telefon raqami, Telegram nomi yoki boshqa aloqa maʼlumoti boʻlmasin.": "В нём не должно быть номера телефона, имени в Telegram или других контактов.",
-  "Portfoliodagi havolalar endi mijozlarga koʻrinmaydi. Ularning oʻrniga fayl yuklang.": "Ссылки в портфолио клиенты больше не видят. Загрузите вместо них файл.",
+  "Muhim: portfoliongizdagi havolalarni video yoki rasmga almashtiring!": "Важно: замените ссылки в портфолио на видео или фото!",
+  "Muhim: portfoliongizdagi havolalarni videoga almashtiring!": "Важно: замените ссылки в портфолио на видео!",
+  "Tarmoqda portfolio endi havola bilan emas, yuklangan fayl bilan koʻrsatiladi.": "В Tarmoq портфолио теперь показывается загруженным файлом, а не ссылкой.",
+  "Eski havolalaringiz hozircha koʻrinib turibdi.": "Ваши старые ссылки пока видны.",
+  "Shu sahifada «Portfolio» qadamini oching.": "На этой странице откройте шаг «Портфолио».",
+  "Pastdagi «Portfolio qadamini ochish» tugmasini bosing.": "Нажмите кнопку «Открыть шаг портфолио» ниже.",
+  "«Video yoki rasm yuklash» tugmasini bosib, faylni tanlang. Video: MP4, MOV yoki WebM, eng koʻpi {max} MB.":
+    "Нажмите «Загрузить видео или фото» и выберите файл. Видео: MP4, MOV или WebM, не более {max} МБ.",
+  "«Video yuklash» tugmasini bosib, videongizni tanlang: MP4, MOV yoki WebM, eng koʻpi {max} MB.":
+    "Нажмите «Загрузить видео» и выберите своё видео: MP4, MOV или WebM, не более {max} МБ.",
+  "«Fayl yuklandi.» yozuvi chiqquncha sahifani yopmang.": "Не закрывайте страницу, пока не появится надпись «Файл загружен.».",
+  "Keyin profilingizni tekshiruvga yuboring.": "Затем отправьте профиль на проверку.",
+  "Tayyor: yangi fayl havolalaringiz oʻrnini oladi.": "Готово: новый файл заменит ваши ссылки.",
+  "Video {max} MB dan katta boʻlsa, qisqaroq video tanlang yoki montaj dasturida 720p sifatda qayta saqlang.":
+    "Если видео больше {max} МБ, выберите видео покороче или пересохраните его в монтажной программе в качестве 720p.",
+  "Portfolio qadamini ochish": "Открыть шаг портфолио",
   "Boshqa fayl yuklash": "Загрузить другой файл",
   "Video yoki rasm yuklash": "Загрузить видео или фото",
   "Video yuklash": "Загрузить видео",

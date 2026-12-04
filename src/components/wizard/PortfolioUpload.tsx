@@ -64,15 +64,13 @@ type Props = {
   item: PortfolioMediaItem | null;
   /** Photographers may show a photo instead of a video. */
   allowPhoto: boolean;
-  /** The creator had links from before uploads: they are shown to nobody now. */
-  hadLinks: boolean;
   busy: boolean;
   onBusy: (busy: boolean) => void;
   onUploaded: (item: PortfolioMediaItem) => void;
 };
 
 /** The one file of a portfolio: it is sent as soon as it is chosen. */
-export function PortfolioUpload({ item, allowPhoto, hadLinks, busy, onBusy, onUploaded }: Props) {
+export function PortfolioUpload({ item, allowPhoto, busy, onBusy, onUploaded }: Props) {
   const t = useT();
   const ready = useHydrated();
   const [error, setError] = useState<string | null>(null);
@@ -123,7 +121,6 @@ export function PortfolioUpload({ item, allowPhoto, hadLinks, busy, onBusy, onUp
           : t("Eng yaxshi bitta videongizni yuklang: MP4, MOV yoki WebM, eng koʻpi {max} MB.", { max: PORTFOLIO_MAX_MB })}
       </p>
       <p className="text-sm text-ink-soft">{t("Unda telefon raqami, Telegram nomi yoki boshqa aloqa maʼlumoti boʻlmasin.")}</p>
-      {hadLinks && !item && <Alert variant="info">{t("Portfoliodagi havolalar endi mijozlarga koʻrinmaydi. Ularning oʻrniga fayl yuklang.")}</Alert>}
       {item && <PortfolioMedia item={item} label={t("Portfolio")} />}
       {/* The real file input is visually hidden; its label is the button, and focus shows on it. */}
       <label className={buttonClasses({ variant: "secondary", className: `cursor-pointer focus-within:outline focus-within:outline-2 ${busy || !ready ? "opacity-50" : ""}` })}>

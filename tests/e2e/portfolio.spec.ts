@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, request as pwRequest, test, type APIRequestContext, type Page } from "@playwright/test";
 import { PrismaClient } from "@prisma/client";
-import { apiAs, BASE, login, registerApi, settled } from "./helpers";
+import { apiAs, BASE, registerApi, settled } from "./helpers";
 
-// A creator's portfolio is one uploaded video (a photographer: video or photo). Links are no longer shown.
+// A creator's portfolio is one uploaded video (a photographer: video or photo). Links from before still show, until replaced.
 
 const webm = readFileSync("tests/e2e/fixtures/reel.webm");
 const jpg = readFileSync("tests/e2e/fixtures/photo.jpg");
@@ -129,28 +129,49 @@ test("uploads stop when the space set aside for portfolios is used up", async ()
   }
 });
 
-test("a link added before uploads is shown to nobody, and its creator is asked for a file", async ({ page, browser }) => {
-  const jasur = await prisma.providerProfile.findUniqueOrThrow({ where: { slug: "jasur-karimov" } });
+test("links from before uploads still show, their creator is warned, and a video replaces them", async ({ page, browser }) => {
+  const { ctx, email, profile } = await creator("mobile-videography");
   const link = "https://example.com/old-reel";
-  const row = await prisma.portfolioItem.create({ data: { profileId: jasur.id, title: "Eski havola", videoUrl: link } });
-  try {
-    const visitor = await browser.newPage();
-    await visitor.goto(`/providers/${jasur.slug}`);
-    expect(await visitor.content()).not.toContain(link);
-    const listed = await (await visitor.request.get("/api/providers")).text();
-    expect(listed).not.toContain(link);
-    await visitor.close();
+  await prisma.portfolioItem.create({ data: { profileId: profile.id, title: "Eski ish", videoUrl: link } });
+  await prisma.providerProfile.update({ where: { id: profile.id }, data: { status: "APPROVED", wizardStep: 5 } });
 
-    await login(page, "jasur@demo.test");
-    await page.goto("/dashboard/provider");
-    await expect(page.getByText("Portfoliodagi havolalar endi mijozlarga koʻrinmaydi.")).toBeVisible();
-    // A live profile with only links cannot save the portfolio step without a file.
-    await page.goto("/dashboard/provider/profile/wizard");
-    await settled(page);
-    await page.locator("ol button").nth(3).click();
-    await page.getByRole("button", { name: "Saqlash va davom etish" }).click();
-    await expect(page.getByText("Davom etish uchun avval faylni yuklang.")).toBeVisible();
-  } finally {
-    await prisma.portfolioItem.delete({ where: { id: row.id } });
-  }
+  const visitor = await browser.newPage();
+  await visitor.goto(`/providers/${profile.slug}`);
+  await expect(visitor.getByRole("link", { name: "Videoni koʻrish" })).toHaveAttribute("href", link);
+
+  // Signing in lands on the dashboard, with the warning and every step of what to do.
+  await signIn(page, email);
+  const warning = page.getByTestId("replace-links-warning");
+  await expect(warning).toContainText("Muhim: portfoliongizdagi havolalarni videoga almashtiring!");
+  await expect(warning.locator("li")).toHaveCount(4);
+  await expect(warning).toContainText("Tayyor: yangi fayl havolalaringiz oʻrnini oladi.");
+  // Elsewhere it stays, in its short form.
+  await page.goto("/messages");
+  await expect(warning).toBeVisible();
+  await expect(warning.locator("li")).toHaveCount(0);
+
+  // Its button opens the portfolio step, where the upload takes the warning away.
+  await warning.getByRole("link", { name: "Portfolio qadamini ochish" }).click();
+  await expect(page.getByLabel("Video yuklash")).toBeAttached();
+  await settled(page);
+  await expect(warning.locator("li")).toHaveCount(4);
+  // A live profile can not save this step without a file.
+  await page.getByRole("button", { name: "Saqlash va davom etish" }).click();
+  await expect(page.getByText("Davom etish uchun avval faylni yuklang.")).toBeVisible();
+  await page.getByLabel("Video yuklash").setInputFiles("tests/e2e/fixtures/reel.webm");
+  await expect(page.getByText("Fayl yuklandi.")).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  // The link is gone, from the database and from the page.
+  expect(await prisma.portfolioItem.count({ where: { profileId: profile.id } })).toBe(1);
+  await visitor.reload();
+  await expect(visitor.locator("video")).toBeVisible();
+  expect(await visitor.content()).not.toContain(link);
+  expect(await (await visitor.request.get("/api/providers")).text()).not.toContain(link);
+  await visitor.close();
+
+  // Nobody without old links is warned.
+  await page.goto("/dashboard/provider");
+  await expect(warning).toHaveCount(0);
+  expect(await (await ctx.get("/dashboard/provider")).text()).not.toContain("replace-links-warning");
 });
