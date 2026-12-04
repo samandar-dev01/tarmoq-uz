@@ -163,6 +163,37 @@ describe("POST /api/auth/login with a door", () => {
   });
 });
 
+describe("POST /api/auth/login, many requests at once", () => {
+  it("checks no more passwords than the limit allows when the attempts arrive together", async () => {
+    const ip = freshIp();
+    accounts["burst@t.test"] = { id: "u7", name: "Burst", role: "CLIENT", isActive: true, passwordHash: HASH };
+    try {
+      const answers = await Promise.all(Array.from({ length: 12 }, () => signIn(ip, "burst@t.test", "wrong-password", "client")));
+      expect(answers.filter((r) => r.status === 401)).toHaveLength(5);
+      expect(answers.filter((r) => r.status === 429)).toHaveLength(7);
+      expect(findUnique).toHaveBeenCalledTimes(5);
+    } finally {
+      delete accounts["burst@t.test"];
+    }
+  });
+
+  it("does not use up the allowance with right passwords, or when the database fails", async () => {
+    const ip = freshIp();
+    accounts["often@t.test"] = { id: "u8", name: "Often", role: "CLIENT", isActive: true, passwordHash: HASH };
+    try {
+      for (let i = 0; i < 25; i++) expect((await signIn(ip, "often@t.test", RIGHT, "client")).status).toBe(200);
+      const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+      findUnique.mockRejectedValue(new Error("database down"));
+      for (let i = 0; i < 8; i++) expect((await signIn(ip, "often@t.test", RIGHT, "client")).status).toBe(500);
+      quiet.mockRestore();
+      findUnique.mockImplementation(async ({ where }: { where: { email: string } }) => accounts[where.email] ?? null);
+      expect((await signIn(ip, "often@t.test", RIGHT, "client")).status).toBe(200);
+    } finally {
+      delete accounts["often@t.test"];
+    }
+  });
+});
+
 describe("POST /api/auth/login with two-step sign-in", () => {
   it("stops code guessing for one account after ten wrong codes, from however many addresses", async () => {
     vi.stubEnv("AUTH_SECRET", "unit-test-secret-of-at-least-32-characters");
