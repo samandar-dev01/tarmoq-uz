@@ -62,9 +62,9 @@ describe("the side menu", () => {
     expect(sidebarLinks(CREATOR).some((e) => e.kind === "soon")).toBe(false);
   });
 
-  it("gives an admin the seven admin pages, Sozlamalar and Chiqish, and no inbox, Help or Premium-style extras", () => {
+  it("gives an admin the eight admin pages, Sozlamalar and Chiqish, and no inbox, Help or Premium-style extras", () => {
     const hrefs = sidebarLinks(ADMIN).flatMap((e) => (e.kind === "link" ? [e.href] : []));
-    expect(hrefs).toEqual(["/admin", "/admin/users", "/admin/providers", "/admin/orders", "/admin/payments", "/admin/payouts", "/admin/reviews", "/settings"]);
+    expect(hrefs).toEqual(["/admin", "/admin/users", "/admin/providers", "/admin/orders", "/admin/payments", "/admin/payouts", "/admin/reviews", "/admin/chats", "/settings"]);
     expect(rows(ADMIN).slice(-1)).toEqual(["signout:Chiqish"]);
     expect(sidebarLinks(ADMIN).some((e) => e.kind === "external" || e.kind === "soon")).toBe(false);
   });
@@ -141,5 +141,10 @@ describe("isCurrentPath", () => {
     expect(isCurrentPath("/login", "/login?role=client")).toBe(true);
     expect(isCurrentPath("/admin/orders", "/admin", true)).toBe(false);
     expect(isCurrentPath("/admin", "/admin", true)).toBe(true);
+  });
+
+  it("keeps Suhbatlar lit on one chat's page, and not on a page that only starts the same", () => {
+    expect(isCurrentPath("/admin/chats/abc123", "/admin/chats")).toBe(true);
+    expect(isCurrentPath("/admin/chatsx", "/admin/chats")).toBe(false);
   });
 });

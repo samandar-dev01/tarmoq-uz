@@ -55,6 +55,7 @@ const ADMIN_LINKS: SideEntry[] = [
   { kind: "link", href: "/admin/payments", label: "Toʻlovlar", icon: "transfer" },
   { kind: "link", href: "/admin/payouts", label: "Ijodkorlarga toʻlov", icon: "wallet" },
   { kind: "link", href: "/admin/reviews", label: "Sharhlar", icon: "star" },
+  { kind: "link", href: "/admin/chats", label: "Suhbatlar", icon: "mail" },
 ];
 
 /**

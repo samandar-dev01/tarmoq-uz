@@ -55,6 +55,10 @@ const PATHS = {
   star: ["m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8Z"],
   // Four tiles: an overview.
   overview: ["M4 4h7v9H4ZM13 4h7v5h-7ZM13 11h7v9h-7ZM4 15h7v5H4Z"],
+  // An eye: show what is hidden (a password).
+  eye: ["M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"],
+  // The same eye with a line through it: hide it again.
+  "eye-off": ["M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z", "M12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z", "M4 20 20 4"],
   // A wallet: money to creators.
   wallet: ["M4 7.5A2.5 2.5 0 0 1 6.5 5H19v3", "M4 7.5V18a1 1 0 0 0 1 1h14.5a.5.5 0 0 0 .5-.5V8.5a.5.5 0 0 0-.5-.5H6.5A2.5 2.5 0 0 1 4 7.5Z", "M16 13.5h.01"],
 } as const;
