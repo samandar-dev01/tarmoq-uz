@@ -50,6 +50,7 @@ const SIGN_OUT: SideEntry = { kind: "signout", label: tk("Chiqish"), icon: "logo
 const ADMIN_LINKS: SideEntry[] = [
   { kind: "link", href: "/admin", label: "Umumiy koʻrinish", icon: "overview", exact: true },
   { kind: "link", href: "/admin/providers", label: "Ijodkorlar", icon: "camera" },
+  { kind: "link", href: "/admin/clients", label: "Mijozlar", icon: "user" },
   { kind: "link", href: "/admin/orders", label: "Buyurtmalar", icon: "orders" },
   { kind: "link", href: "/admin/payments", label: "Toʻlovlar", icon: "transfer" },
   { kind: "link", href: "/admin/payouts", label: "Ijodkorlarga toʻlov", icon: "wallet" },

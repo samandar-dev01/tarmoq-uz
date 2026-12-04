@@ -25,6 +25,21 @@ export function ProviderActions({ id, status }: { id: string; status: string }) 
   );
 }
 
+export function ClientActions({ id, active }: { id: string; active: boolean }) {
+  const { run, loading, error } = useAction();
+  const act = (action: "suspend" | "reinstate") => run(`/api/admin/clients/${id}`, { method: "PATCH", json: { action } });
+  return (
+    <div className="space-y-3">
+      {error && <Alert variant="error">{error}</Alert>}
+      {active ? (
+        <Button variant="danger" loading={loading} onClick={() => { if (window.confirm("Mijoz bloklansinmi? U tizimga kira olmaydi.")) void act("suspend"); }}>Bloklash</Button>
+      ) : (
+        <Button loading={loading} onClick={() => act("reinstate")}>Qayta ochish</Button>
+      )}
+    </div>
+  );
+}
+
 export function ReviewToggle({ id, hidden }: { id: string; hidden: boolean }) {
   const { run, loading, error } = useAction();
   return (
