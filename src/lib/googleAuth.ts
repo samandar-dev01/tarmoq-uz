@@ -18,6 +18,7 @@ import { LIMITS, rateLimit, retryAfterSeconds } from "./rateLimit";
 import { safeNext } from "./safeNext";
 import { siteUrl } from "./site";
 import { authKey, type AppRole } from "./token";
+import { maskContacts } from "./contacts";
 
 export const GOOGLE_FLOW_COOKIE = "g_oauth";
 /** The flow cookie is only ever sent to the two Google routes. */
@@ -252,7 +253,8 @@ export async function resolveGoogleUser(profile: GoogleProfile, door: EntryRole,
     return { kind: "limited", retryAfter: retryAfterSeconds(limitKey) };
   }
   // The register form needs 2 to 80 characters; Google's name can be empty, so fall back to the part before the "@".
-  const name = (profile.name.trim() || profile.email.split("@")[0]).slice(0, 80).padEnd(2, "_");
+  // A contact in it is hidden: the register form refuses one, and here there is no form to send the person back to.
+  const name = maskContacts((profile.name.trim() || profile.email.split("@")[0]).slice(0, 80)).slice(0, 80).padEnd(2, "_");
   let user;
   try {
     user = await prisma.user.create({

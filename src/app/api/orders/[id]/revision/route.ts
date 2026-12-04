@@ -27,7 +27,7 @@ export const POST = handle(async (req, ctx: Ctx) => {
       data: { status: "IN_PROGRESS", revisionsUsed: { increment: 1 } },
     });
     if (moved.count !== 1) throw new HttpError(409, "Buyurtma oʻzgargan. Sahifani yangilang.");
-    await postOrderMessage(order.id, user.id, `Tuzatish soʻralmoqda: ${note}`, tx, "revision");
+    await postOrderMessage(order.id, user.id, `Tuzatish soʻralmoqda: ${note}`, tx, "revision", note);
   });
   void alertCreator(order.id, user.id, "revision");
   await logAudit({ actorId: user.id, action: "REVISION_REQUESTED", entity: "Order", entityId: order.id });

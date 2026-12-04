@@ -68,6 +68,7 @@ export async function proposeTerms({ orderId, userId, by, input, ip }: { orderId
           : `Shartlarni oʻzgartirishni soʻrayman (${version}-versiya). Iltimos, buyurtma sahifasida koʻrib chiqing.`,
         tx,
         "terms",
+        input.notes,
       );
       return created;
     });

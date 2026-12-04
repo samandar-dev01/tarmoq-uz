@@ -2,7 +2,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
-import { assertParticipant } from "@/lib/messaging";
+import { alertOnFlag, assertParticipant } from "@/lib/messaging";
+import { detectChatFlags } from "@/lib/chatFlags";
 import { formatUZS } from "@/lib/format";
 import { rateLimit } from "@/lib/rateLimit";
 import { logAudit } from "@/lib/audit";
@@ -35,6 +36,8 @@ export const POST = handle(async (req, ctx: Ctx) => {
     throw new HttpError(409, "Javob kutayotgan takliflar koʻp. Avval ulardan birini qaytarib oling.");
   }
 
+  // The line in the chat is the site's own; the mark comes from the words the creator wrote for the offer.
+  const flags = detectChatFlags(input.description);
   const offer = await prisma.$transaction(async (tx) => {
     const created = await tx.offer.create({
       data: {
@@ -42,10 +45,11 @@ export const POST = handle(async (req, ctx: Ctx) => {
         description: input.description, price: input.price, deliveryDays: input.deliveryDays, revisions: input.revisions,
       },
     });
-    await tx.message.create({ data: { conversationId: id, senderId: user.id, body: `Maxsus taklif yubordim: ${service.title}, ${formatUZS(input.price)}.` } });
+    await tx.message.create({ data: { conversationId: id, senderId: user.id, body: `Maxsus taklif yubordim: ${service.title}, ${formatUZS(input.price)}.`, flags } });
     await notifyUser(other.id, "offer", `/messages/${id}`, service.title, tx);
     return created;
   });
+  void alertOnFlag(id, flags);
   await logAudit({ actorId: user.id, action: "OFFER_SENT", entity: "Offer", entityId: offer.id });
   return ok({ offer: { id: offer.id } }, 201);
 });

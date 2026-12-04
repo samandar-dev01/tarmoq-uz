@@ -2,6 +2,8 @@
 // Rules are at the top of src/i18n/dictionary.ts. (Messages people wrote, and the order messages already stored, are shown as they are.)
 export const messages: Record<string, string> = {
   "Barcha xabarlar": "Все сообщения",
+  "Bu suhbat endi faol emas. Yangi xabar yuborib boʻlmaydi.": "Этот чат больше не активен. Новые сообщения отправить нельзя.",
+  "Faol emas": "Не активен",
   "Buyurtmani koʻrish": "Открыть заказ",
   "Suhbat": "Чат",
   "Hozircha suhbatlar yoʻq": "Чатов пока нет",

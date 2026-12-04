@@ -1,29 +1,35 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { HttpError } from "./errors";
-import { ALERT_FLAGS, hasAlertFlag } from "./chatFlags";
+import { detectChatFlags, hasAlertFlag } from "./chatFlags";
+import { stoppedAmong } from "./chatClosed";
 import { shownMessage } from "./contacts";
 import { notifyOrder } from "./notifications";
 import { notifyChatFlagged } from "./notify";
 import type { NoticeKind } from "./notificationsPure";
 
-/** An order event: a line in the order's conversation, and a notification of its kind for the others on the order. */
-export async function postOrderMessage(orderId: string, senderId: string, body: string, db: Prisma.TransactionClient = prisma, kind: NoticeKind = "update") {
+/**
+ * An order event: a line in the order's conversation, and a notification of its kind for the others on the order.
+ * `typed` is the part of the line a person wrote themselves (a reason, a note). Only that part is checked for contact and
+ * payment signs: the site's own sentences are never marked.
+ */
+export async function postOrderMessage(orderId: string, senderId: string, body: string, db: Prisma.TransactionClient = prisma, kind: NoticeKind = "update", typed?: string | null) {
   const conversation = await db.conversation.findUnique({ where: { orderId }, select: { id: true } });
   if (!conversation) return;
-  await db.message.create({ data: { conversationId: conversation.id, senderId, body: body.slice(0, 2000) } });
+  const flags = typed ? detectChatFlags(typed) : [];
+  await db.message.create({ data: { conversationId: conversation.id, senderId, body: body.slice(0, 2000), flags } });
   await notifyOrder(orderId, senderId, kind, db);
+  // Sent at once, also from inside a caller's transaction: if that failed after all, the words were still typed.
+  void alertOnFlag(conversation.id, flags);
 }
 
 /**
- * Tells the owner on Telegram that a chat was marked, once per chat: only when this is the first message in it with a
- * contact or payment sign (a link alone does not count). Never throws and is never awaited by the sender's request.
+ * Tells the owner on Telegram about a marked message, every time: each one with a contact or payment sign sends its own
+ * alert (a link alone does not count). Never throws and is never awaited by the sender's request.
  */
-export async function alertOnFirstFlag(conversationId: string, messageId: string, flags: string[]) {
+export async function alertOnFlag(conversationId: string, flags: string[]) {
   try {
-    if (!hasAlertFlag(flags)) return;
-    const earlier = await prisma.message.count({ where: { conversationId, id: { not: messageId }, flags: { hasSome: ALERT_FLAGS } } });
-    if (earlier === 0) await notifyChatFlagged({ conversationId, flags });
+    if (hasAlertFlag(flags)) await notifyChatFlagged({ conversationId, flags });
   } catch (err) {
     console.error(`[chat] flag alert failed: ${err instanceof Error ? err.name : "unknown"}`);
   }
@@ -89,6 +95,7 @@ export async function listConversations(userId: string) {
     }),
   ]);
   const unreadMap = new Map(unread.map((u) => [u.conversationId, u._count._all]));
+  const stopped = await stoppedAmong([userId, ...conversations.map((c) => (c.userAId === userId ? c.userBId : c.userAId))]);
   return conversations
     .map((c) => ({
       id: c.id,
@@ -97,6 +104,7 @@ export async function listConversations(userId: string) {
       orderTitle: c.order?.service.title ?? null,
       last: c.messages[0] ? shownMessage(c.messages[0], userId) : null,
       unread: unreadMap.get(c.id) ?? 0,
+      closed: stopped.has(userId) || stopped.has(c.userAId === userId ? c.userBId : c.userAId),
       sortKey: (c.messages[0]?.createdAt ?? c.createdAt).getTime(),
     }))
     .sort((a, b) => b.sortKey - a.sortKey);

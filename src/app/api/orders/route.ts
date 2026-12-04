@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { detectChatFlags } from "@/lib/chatFlags";
+import { alertOnFlag } from "@/lib/messaging";
 import { prisma } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { HttpError, clientIp, handle, ok, readJson } from "@/lib/http";
@@ -57,6 +59,9 @@ export const POST = handle(async (req) => {
   ]);
   const ip = clientIp(req);
 
+  // What the client typed: the brief and the answers. The "|" keeps digits of two texts from reading as one number.
+  const flags = detectChatFlags([input.brief, ...answers.map((a) => a.answer)].join("\n|\n"));
+  let conversationId = "";
   const order = await prisma.$transaction(async (tx) => {
     const created = await tx.order.create({
       data: {
@@ -83,13 +88,15 @@ export const POST = handle(async (req) => {
       data: { userAId: user.id, userBId: service.profile.userId, orderId: created.id },
     });
     await notifyOrder(created.id, user.id, "order_new", tx);
+    conversationId = conversation.id;
     await tx.message.create({
-      data: { conversationId: conversation.id, senderId: user.id, body: `${input.accept ? "Paketni sotib oldim" : "Yangi buyurtma soʻrovi"}:\n${input.brief}` },
+      data: { conversationId: conversation.id, senderId: user.id, body: `${input.accept ? "Paketni sotib oldim" : "Yangi buyurtma soʻrovi"}:\n${input.brief}`, flags },
     });
     return created;
   });
 
   void alertCreator(order.id, user.id, "order_new");
+  void alertOnFlag(conversationId, flags);
   await logAudit({ actorId: user.id, action: "ORDER_CREATED", entity: "Order", entityId: order.id, meta: { serviceId: service.id, bought: !!input.accept } });
   return ok({ order: { id: order.id, status: order.status } }, 201);
 });
