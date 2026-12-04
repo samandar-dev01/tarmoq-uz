@@ -1,5 +1,5 @@
 "use client";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
@@ -61,6 +61,8 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
   );
 
   const [saving, setSaving] = useState(false);
+  const [drafting, setDrafting] = useState(false); // the draft button's own spinner
+  const savedDraft = useRef<string | null>(null); // what the last draft save sent, so moving on with nothing changed asks for nothing
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -68,6 +70,58 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
   // The first complaint about a field or about anything inside it (one question of the list, one answer).
   const under = (path: string) => issues.find((i) => i.path === path || i.path.startsWith(`${path}.`))?.message;
   const subcategories = findCategory(categories.find((c) => c.id === categoryId)?.slug)?.subcategories ?? [];
+
+  // A profile that is still a draft can be filled in any order and saved with gaps; one that is sent or live is edited step by step.
+  const isDraft = meta.status === "DRAFT";
+  const servicePayload = () =>
+    services.map((s) => ({
+      id: s.id, title: s.title, description: s.description,
+      price: s.price === "" ? undefined : Number(s.price),
+      deliveryDays: s.deliveryDays === "" ? undefined : Number(s.deliveryDays),
+      revisions: s.revisions === "" ? undefined : Number(s.revisions),
+      // A subdirection of a direction chosen earlier is not sent along with a new one.
+      subcategory: subcategories.some((x) => x.slug === s.subcategory) ? s.subcategory : "",
+      questions: lines(s.questions),
+      faq: s.faq.filter((f) => f.question.trim() || f.answer.trim()),
+    }));
+
+  /**
+   * Saves everything typed so far, whatever is missing.
+   * "quiet" is the save that happens when the person moves between steps: it shows nothing and never stops the move.
+   * "button" is the draft button: it says it was saved, or what is wrong. "submit" is the save before sending for review.
+   */
+  async function saveDraft(stepNo: number, mode: "quiet" | "button" | "submit"): Promise<boolean> {
+    const data = { headline, bio, categoryId, city, district, equipment, languages, services: servicePayload(), items };
+    const key = JSON.stringify({ ...data, services: data.services.map((s) => ({ ...s, id: undefined })) });
+    if (mode === "quiet" && key === savedDraft.current) return true;
+    const loud = mode !== "quiet";
+    setSaving(true); setDrafting(mode === "button");
+    if (loud) { setError(null); setIssues([]); setNotice(null); }
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ step: stepNo, draft: true, data }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (loud) { setError(json.error ?? t("Saqlab boʻlmadi.")); setIssues(json.issues ?? []); }
+        return false;
+      }
+      savedDraft.current = key;
+      setMeta({ slug: json.profile.slug, status: json.profile.status, wizardStep: json.profile.wizardStep });
+      // Each package row learns its id (an empty row has none), so saving again changes the package instead of adding another.
+      const ids: (string | null)[] = json.serviceIds ?? [];
+      setServices((rows) => (rows.length === ids.length ? rows.map((row, i) => ({ ...row, id: ids[i] ?? undefined })) : rows));
+      if (mode === "button") setNotice(t("Qoralama saqlandi."));
+      return true;
+    } catch {
+      if (loud) setError(t("Internet aloqasida muammo. Aloqani tekshirib, qayta urinib koʻring."));
+      return false;
+    } finally {
+      setSaving(false); setDrafting(false);
+    }
+  }
 
   async function save(stepNo: number, data?: unknown): Promise<boolean> {
     setSaving(true); setError(null); setIssues([]); setNotice(null);
@@ -95,14 +149,33 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
     if (await save(stepNo, data)) { setStep(stepNo + 1); setNotice(t("Saqlandi.")); }
   };
 
+  // Moving between steps is never refused. A draft is saved on the way, but if that does not work the person still moves.
+  const go = async (n: number) => {
+    if (isDraft) await saveDraft(n, "quiet");
+    setError(null); setIssues([]); setNotice(null); setStep(n);
+  };
+
+  // Enter in a field of a draft goes to the next step; a sent or live profile still saves the step with the full rules.
+  const onStep = (e: FormEvent, stepNo: number, data: unknown) => {
+    if (!isDraft) return next(e, stepNo, data);
+    e.preventDefault();
+    void go(stepNo + 1);
+  };
+  const forward = isDraft ? t("Keyingisi") : t("Saqlash va davom etish");
+
   const submit = async () => {
+    // What is typed is saved first, then the server checks every step once more and says what is missing.
+    if (isDraft && !(await saveDraft(5, "submit"))) return;
     if (await save(5)) setNotice(t("Tekshiruvga yuborildi."));
   };
 
   const nav = (children: ReactNode) => (
-    <div className="mt-8 flex items-center justify-between gap-3">
-      {step > 1 ? <Button type="button" variant="secondary" onClick={() => { setError(null); setIssues([]); setStep(step - 1); }}>{t("Orqaga")}</Button> : <span />}
-      {children}
+    <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+      {step > 1 ? <Button type="button" variant="secondary" disabled={saving} onClick={() => go(step - 1)}>{t("Orqaga")}</Button> : <span />}
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {isDraft && <Button type="button" variant="secondary" loading={drafting} disabled={!ready || saving} onClick={() => saveDraft(step, "button")}>{t("Qoralama sifatida saqlash")}</Button>}
+        {children}
+      </div>
     </div>
   );
 
@@ -111,20 +184,17 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
       <ol className={`mb-6 grid grid-cols-5 text-center ${locale === "ru" ? "gap-1 text-[0.6875rem] leading-tight sm:gap-2 sm:text-sm" : "gap-2 text-sm"}`}>
         {STEPS.map((label, i) => {
           const n = i + 1;
-          const reachable = n <= meta.wizardStep;
           return (
             <li key={label}>
               <button
                 type="button"
-                disabled={!reachable}
+                disabled={saving}
                 aria-current={n === step ? "step" : undefined}
-                onClick={() => { setError(null); setIssues([]); setStep(n); }}
+                onClick={() => go(n)}
                 className={`min-h-12 w-full rounded-ctl border py-2 font-bold transition-colors duration-150 ${locale === "ru" ? "px-0.5 sm:px-1" : "px-1"} ${
                   n === step
                     ? "border-transparent bg-cobalt text-on-accent shadow-lift-sm"
-                    : reachable
-                      ? "border-line-strong bg-surface hover:bg-paper-deep"
-                      : "border-line bg-paper-deep/60 text-ink-mute"
+                    : "border-line-strong bg-surface hover:bg-paper-deep"
                 }`}
               >
                 <span className="hidden sm:inline">{n}. </span>{t(label)}
@@ -139,7 +209,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
         {notice && !error && <div className="mb-5"><Alert variant="success">{notice}</Alert></div>}
 
         {step === 1 && (
-          <form onSubmit={(e) => next(e, 1, { headline, bio, categoryId })} noValidate>
+          <form onSubmit={(e) => onStep(e, 1, { headline, bio, categoryId })} noValidate>
             <div className="space-y-5">
               <Field label={t("Sarlavha")} value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder={t("Masalan: reels, tadbirlar va toʻylar uchun mobilograf")} error={fe("headline")} />
               <Field as="textarea" label={t("Oʻzingiz haqingizda (ixtiyoriy)")} rows={6} value={bio} onChange={(e) => setBio(e.target.value)} placeholder={t("Tajribangiz, uslubingiz va mijozlar nimani kutishi mumkin.")} error={fe("bio")} />
@@ -148,12 +218,12 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
                 {categoryOptions.map((c) => <option key={c.id} value={c.id}>{categoryName(locale, c)}</option>)}
               </Field>
             </div>
-            {nav(<Button type="submit" loading={saving} disabled={!ready}>{t("Saqlash va davom etish")}</Button>)}
+            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting}>{forward}</Button>)}
           </form>
         )}
 
         {step === 2 && (
-          <form onSubmit={(e) => next(e, 2, { city, district, equipment, languages })} noValidate>
+          <form onSubmit={(e) => onStep(e, 2, { city, district, equipment, languages })} noValidate>
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field as="select" label={t("Shahar")} value={city} onChange={(e) => setCity(e.target.value)}>
@@ -175,26 +245,13 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
                 {fe("languages") && <p className="mt-1.5 text-sm font-semibold text-pomegranate-deep">{fe("languages")}</p>}
               </fieldset>
             </div>
-            {nav(<Button type="submit" loading={saving} disabled={!ready}>{t("Saqlash va davom etish")}</Button>)}
+            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting}>{forward}</Button>)}
           </form>
         )}
 
         {step === 3 && (
           <form
-            onSubmit={(e) =>
-              next(e, 3, {
-                services: services.map((s) => ({
-                  id: s.id, title: s.title, description: s.description,
-                  price: s.price === "" ? undefined : Number(s.price),
-                  deliveryDays: s.deliveryDays === "" ? undefined : Number(s.deliveryDays),
-                  revisions: s.revisions === "" ? undefined : Number(s.revisions),
-                  // A subdirection of a direction chosen earlier is not sent along with a new one.
-                  subcategory: subcategories.some((x) => x.slug === s.subcategory) ? s.subcategory : "",
-                  questions: lines(s.questions),
-                  faq: s.faq.filter((f) => f.question.trim() || f.answer.trim()),
-                })),
-              })
-            }
+            onSubmit={(e) => onStep(e, 3, { services: servicePayload() })}
             noValidate
           >
             <p className="mb-4 text-ink-soft">{t("Paketni eʼlon qilish bilan siz uning shartlarida buyurtma qabul qilishga rozilik bildirasiz. Toʻlovgacha shartlarni oʻzgartirishni taklif qilishingiz mumkin.")}</p>
@@ -247,12 +304,12 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
             {services.length < 6 && (
               <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => setServices([...services, blankService()])}>{t("+ Yana paket qoʻshish")}</Button>
             )}
-            {nav(<Button type="submit" loading={saving} disabled={!ready}>{t("Saqlash va davom etish")}</Button>)}
+            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting}>{forward}</Button>)}
           </form>
         )}
 
         {step === 4 && (
-          <form onSubmit={(e) => next(e, 4, { items })} noValidate>
+          <form onSubmit={(e) => onStep(e, 4, { items })} noValidate>
             <p className="mb-4 text-ink-soft">{t("Eng yaxshi ishlaringizga havola qoʻying (YouTube, Instagram, Google Drive yoki rasm). Havolalar https:// bilan boshlanishi kerak.")}</p>
             {fe("items") && <p className="mb-4 text-sm font-semibold text-pomegranate-deep">{fe("items")}</p>}
             <div className="space-y-5">
@@ -276,7 +333,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
             {items.length < 8 && (
               <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => setItems([...items, blankItem()])}>{t("+ Yana ish qoʻshish")}</Button>
             )}
-            {nav(<Button type="submit" loading={saving} disabled={!ready}>{t("Saqlash va davom etish")}</Button>)}
+            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting}>{forward}</Button>)}
           </form>
         )}
 
@@ -290,9 +347,12 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
               <div>
                 <dt className="text-sm font-semibold text-ink-soft">{t("Paketlar")}</dt>
                 <dd>
-                  <ul className="list-disc pl-5">
-                    {services.map((s, i) => <li key={s.id ?? i}><span data-user-content>{s.title}</span>: {s.price ? formatUZS(Number(s.price), locale) : "—"}</li>)}
-                  </ul>
+                  {/* A row nobody has written in is not a package yet; a person may open this step before filling anything in. */}
+                  {services.some((s) => s.title || s.price) ? (
+                    <ul className="list-disc pl-5">
+                      {services.filter((s) => s.title || s.price).map((s, i) => <li key={s.id ?? i}><span data-user-content>{s.title || "—"}</span>: {s.price ? formatUZS(Number(s.price), locale) : "—"}</li>)}
+                    </ul>
+                  ) : "—"}
                 </dd>
               </div>
               <div><dt className="text-sm font-semibold text-ink-soft">{t("Portfolio ishlari")}</dt><dd>{t("{n} ta", { n: items.filter((i) => i.title).length })}</dd></div>
@@ -307,7 +367,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
                 </Alert>
               )}
             </div>
-            {nav(meta.status === "DRAFT" ? <Button type="button" loading={saving} onClick={submit}>{t("Tekshiruvga yuborish")}</Button> : <span />)}
+            {nav(meta.status === "DRAFT" ? <Button type="button" loading={saving && !drafting} disabled={drafting} onClick={submit}>{t("Tekshiruvga yuborish")}</Button> : <span />)}
           </div>
         )}
       </Card>

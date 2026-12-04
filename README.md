@@ -18,7 +18,7 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Homepage | `src/app/page.tsx`, `src/components/home` | Hero search with rotating examples beside a photo collage, the directions as photographs, top creators with a preview of their portfolio. The photographs are stock pictures (not creators' work) in `public/images/home`, listed with their sources in `src/lib/homeImages.ts` |
 | Search and filters | `src/app/search`, `src/lib/providers.ts` | keyword, city, category, price range, sort, pagination, URL-shareable |
 | Provider profiles | `src/app/providers/[slug]` | packages, portfolio, reviews, order button |
-| Profile wizard | `src/components/wizard`, `src/app/api/profile` | 5 steps, server-validated, submit for admin review |
+| Profile wizard | `src/components/wizard`, `src/app/api/profile` | 5 steps that open in any order; a draft can be saved with gaps (needs only the direction); every step is checked again when it is submitted for admin review |
 | Orders and agreements | `src/app/api/orders/*`, `src/lib/agreements.ts` | versioned terms, SHA-256 hash, acceptance time + IP recorded |
 | Order state machine | `src/lib/orderMachine.ts` | one place defines every legal status change |
 | Sandbox payments + escrow ledger | `src/lib/payments`, `src/app/api/payments/sandbox`, `src/app/checkout` | server decides the outcome; hold, release, refund, fee |
