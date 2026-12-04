@@ -69,6 +69,16 @@ describe("the side menu", () => {
     expect(sidebarLinks(ADMIN).some((e) => e.kind === "external" || e.kind === "soon")).toBe(false);
   });
 
+  it("adds Adminlar and the admin statistics for the owner alone", () => {
+    const hrefs = (v: { role: AppRole; isOwner?: boolean }) => sidebarLinks(v).flatMap((e) => (e.kind === "link" ? [e.href] : []));
+    for (const page of ["/admin/admins", "/admin/activity"]) {
+      expect(hrefs({ role: "ADMIN", isOwner: true })).toContain(page);
+      expect(hrefs({ role: "ADMIN", isOwner: false })).not.toContain(page);
+      expect(hrefs(ADMIN)).not.toContain(page);
+      expect(hrefs({ role: "CLIENT", isOwner: true })).not.toContain(page);
+    }
+  });
+
   it("lights up only the very home page for Bosh sahifa and the admin overview", () => {
     expect(sidebarLinks(null)[0]).toMatchObject({ href: "/", exact: true });
     expect(sidebarLinks(ADMIN)[0]).toMatchObject({ href: "/admin", exact: true });

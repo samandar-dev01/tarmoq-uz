@@ -6,6 +6,7 @@ import { requireCurrentPassword } from "@/lib/accountGuard";
 import { logAudit } from "@/lib/audit";
 import { sendVerifyLink, unusedLinks } from "@/lib/authTokens";
 import { mailEnabled } from "@/lib/mail";
+import { ownerEmail } from "@/lib/owner";
 import { HttpError, handle, ok, readJson } from "@/lib/http";
 
 const TAKEN = "Bu email bilan hisob allaqachon mavjud.";
@@ -22,6 +23,8 @@ export const POST = handle(async (req) => {
   await requireCurrentPassword(user.id, input.currentPassword);
 
   if (input.email === user.email) throw new HttpError(400, "Bu allaqachon sizning emailingiz.", { field: "email" });
+  // The owner's address names who may add admins (src/lib/owner.ts): another admin can not take it, even when no account holds it.
+  if (user.role === "ADMIN" && input.email === ownerEmail()) throw new HttpError(409, TAKEN, { field: "email" });
   if (await prisma.user.findUnique({ where: { email: input.email }, select: { id: true } })) throw new HttpError(409, TAKEN, { field: "email" });
 
   try {

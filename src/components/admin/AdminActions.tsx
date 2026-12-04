@@ -1,7 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Field";
 import { useAction } from "@/components/orders/useAction";
 
 export function ProviderActions({ id, status }: { id: string; status: string }) {
@@ -120,28 +121,50 @@ export function ResolveDispute({ orderId, refundOnly = false }: { orderId: strin
   );
 }
 
-/**
- * "Parolni tiklash": makes a temporary password for a client or a creator who forgot theirs and shows it ONCE, here, for the
- * admin to pass on. Nothing is kept on this page after a reload, and the server stores only a hash.
- */
-export function ResetPassword({ userId, name }: { userId: string; name: string }) {
-  const { run, loading, error } = useAction();
-  const [given, setGiven] = useState<{ email: string; password: string } | null>(null);
-  const [copied, setCopied] = useState(false);
+type Given = { email: string; password: string };
 
-  const reset = () => {
-    if (!window.confirm(`${name} uchun yangi vaqtincha parol yaratilsinmi? Eski parol ishlamay qoladi va u barcha qurilmalardan chiqib ketadi.`)) return;
-    setCopied(false);
-    void run(`/api/admin/users/${userId}/password`, {}, (data) => setGiven({ email: data.email, password: data.password }));
-  };
+/** A temporary password, shown ONCE for the admin to pass on. Nothing is kept after a reload. */
+function TempPassword({ title, hint, given, onClose }: { title: string; hint: string; given: Given; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
   const copy = async () => {
-    if (!given) return;
     try {
       await navigator.clipboard.writeText(given.password);
       setCopied(true);
     } catch {
       /* the password is on the screen: it can be selected by hand */
     }
+  };
+  return (
+    <Alert variant="success">
+      <p className="font-bold">{title}</p>
+      <p className="mt-1 text-sm">{given.email}</p>
+      <p className="mt-2 select-all break-all rounded-ctl border border-line bg-surface px-3 py-2 font-mono text-lg font-bold" data-testid="temp-password">
+        {given.password}
+      </p>
+      <p className="mt-2 text-sm">{hint}</p>
+      <div className="mt-3 flex flex-wrap gap-3">
+        <Button size="sm" onClick={copy}>
+          {copied ? "Nusxalandi" : "Nusxalash"}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onClose}>
+          Yopish
+        </Button>
+      </div>
+    </Alert>
+  );
+}
+
+/**
+ * "Parolni tiklash": makes a temporary password for a client or a creator who forgot theirs and shows it ONCE, here, for the
+ * admin to pass on. Nothing is kept on this page after a reload, and the server stores only a hash.
+ */
+export function ResetPassword({ userId, name }: { userId: string; name: string }) {
+  const { run, loading, error } = useAction();
+  const [given, setGiven] = useState<Given | null>(null);
+
+  const reset = () => {
+    if (!window.confirm(`${name} uchun yangi vaqtincha parol yaratilsinmi? Eski parol ishlamay qoladi va u barcha qurilmalardan chiqib ketadi.`)) return;
+    void run(`/api/admin/users/${userId}/password`, {}, (data) => setGiven({ email: data.email, password: data.password }));
   };
 
   return (
@@ -153,25 +176,51 @@ export function ResetPassword({ userId, name }: { userId: string; name: string }
         </Button>
       )}
       {given && (
-        <Alert variant="success">
-          <p className="font-bold">Yangi vaqtincha parol tayyor</p>
-          <p className="mt-1 text-sm">{given.email}</p>
-          <p className="mt-2 select-all break-all rounded-ctl border border-line bg-surface px-3 py-2 font-mono text-lg font-bold" data-testid="temp-password">
-            {given.password}
-          </p>
-          <p className="mt-2 text-sm">
-            Bu parol faqat hozir koʻrsatiladi, sahifani yangilasangiz yoʻqoladi. Uni foydalanuvchiga yuboring va kirgach Sozlamalar sahifasida oʻzgartirishini ayting.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <Button size="sm" onClick={copy}>
-              {copied ? "Nusxalandi" : "Nusxalash"}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setGiven(null)}>
-              Yopish
-            </Button>
-          </div>
-        </Alert>
+        <TempPassword
+          title="Yangi vaqtincha parol tayyor"
+          hint="Bu parol faqat hozir koʻrsatiladi, sahifani yangilasangiz yoʻqoladi. Uni foydalanuvchiga yuboring va kirgach Sozlamalar sahifasida oʻzgartirishini ayting."
+          given={given}
+          onClose={() => setGiven(null)}
+        />
       )}
+    </div>
+  );
+}
+
+/** The owner's form for a new admin account (the server refuses anyone else). */
+export function AddAdmin() {
+  const { run, loading, error, fe } = useAction();
+  const [given, setGiven] = useState<Given | null>(null);
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    void run("/api/admin/admins", { json: Object.fromEntries(new FormData(form)) }, (data) => {
+      setGiven({ email: data.email, password: data.password });
+      form.reset();
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      {error && <Alert variant="error">{error}</Alert>}
+      {given && (
+        <TempPassword
+          key={given.password}
+          title="Admin hisobi yaratildi"
+          hint="Parol faqat hozir koʻrsatiladi. Uni yangi adminga yuboring: u /login?role=admin sahifasidan kiradi va Sozlamalarda parolni oʻzgartiradi."
+          given={given}
+          onClose={() => setGiven(null)}
+        />
+      )}
+      <form onSubmit={submit} className="space-y-4">
+        <Field label="Ism-familiya" name="name" autoComplete="off" required minLength={2} maxLength={80} error={fe("name")} />
+        <Field label="Yangi adminning emaili" name="email" type="email" autoComplete="off" required maxLength={200} error={fe("email")} />
+        <Field label="Sizning parolingiz" name="currentPassword" type="password" autoComplete="current-password" required maxLength={200} error={fe("currentPassword")} />
+        <Button type="submit" loading={loading}>
+          Admin qoʻshish
+        </Button>
+      </form>
     </div>
   );
 }

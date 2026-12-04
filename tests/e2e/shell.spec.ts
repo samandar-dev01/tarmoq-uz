@@ -183,8 +183,9 @@ test.describe("what each role finds in the menu", () => {
     await expect(item(page, "Admin")).toHaveAttribute("href", "/admin");
     await expect(page.getByRole("menuitem", { name: "Xabarlar" })).toHaveCount(0);
     await expect(page.locator('a[href="/messages"]')).toHaveCount(0);
-    // The side menu has the admin pages, and the page you are on is marked.
-    expect(await sideRows(page)).toEqual(["Umumiy koʻrinish", "Foydalanuvchilar", "Ijodkorlar", "Mijozlar", "Buyurtmalar", "Toʻlovlar", "Ijodkorlarga toʻlov", "Sharhlar", "Suhbatlar", "Sozlamalar", "Chiqish"]);
+    // The side menu has the admin pages, and the page you are on is marked. The demo admin is the owner in these runs
+    // (OWNER_EMAIL), so it has the owner's two rows as well.
+    expect(await sideRows(page)).toEqual(["Umumiy koʻrinish", "Foydalanuvchilar", "Ijodkorlar", "Mijozlar", "Buyurtmalar", "Toʻlovlar", "Ijodkorlarga toʻlov", "Sharhlar", "Suhbatlar", "Adminlar", "Admin statistikasi", "Sozlamalar", "Chiqish"]);
     await expect(sideMenu(page).getByRole("link", { name: "Umumiy koʻrinish" })).toHaveAttribute("aria-current", "page");
     // The page you are on is marked, the way the nav links mark it.
     await expect(item(page, "Admin")).toHaveAttribute("aria-current", "page");

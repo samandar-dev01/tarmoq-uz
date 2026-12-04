@@ -48,6 +48,8 @@ marketplace/
 │  │  ├─ dashboard/provider/profile/wizard/page.tsx
 │  │  ├─ admin/page.tsx
 │  │  ├─ admin/users/page.tsx          # clients and creators, search, "Parolni tiklash"
+│  │  ├─ admin/admins/page.tsx         # owner only: the admin accounts, and adding one
+│  │  ├─ admin/activity/page.tsx       # owner only: each admin's numbers, who verified whom (from the audit log, src/lib/adminActivity.ts)
 │  │  ├─ admin/providers/page.tsx
 │  │  ├─ admin/orders/page.tsx
 │  │  ├─ admin/reviews/page.tsx
@@ -97,6 +99,7 @@ marketplace/
 - **CLIENT**: search, order, accept agreement, pay, approve, review own completed orders, message order counterparts.
 - **PROVIDER**: own profile/services, accept/decline orders, propose terms, deliver, message.
 - **ADMIN**: approve/suspend providers, view all orders, moderate reviews, view stats. Enforced by `requirePageRole('ADMIN')` in every admin page and `requireRole('ADMIN')` in every `/api/admin/*` handler.
+- **Owner**: the one ADMIN whose sign-in email is `OWNER_EMAIL` (`src/lib/owner.ts`). Only the owner adds admin accounts and sees the admins' statistics; those pages and `/api/admin/admins` check it on top of the role. Unset = nobody. No other admin can take that address in Settings.
 - There is no route guard in front of these checks: all access control is in the pages and route handlers above. (An old root `proxy.ts` with role rules was never loaded by Next.js and has been deleted. The only proxy, `src/proxy.ts`, handles the Russian `/ru` addresses and checks no roles.)
 - Object-level checks: every order/conversation/message route verifies the caller is a participant.
 
@@ -155,7 +158,7 @@ Nothing in this document has been run yet; test results will be reported only on
 ## 9. Final implementation notes (what changed from the plan above)
 
 - Order actions are separate routes instead of one `orders/[id]/route.ts`: `propose`, `agreement`, `cancel`, `revision`, `approve`, `dispute`, `review`, `delivery`, plus `delivery/[deliveryId]` for streaming downloads.
-- Admin API: `admin/providers/[id]` (approve, send back, suspend, reinstate), `admin/reviews/[id]` (hide/restore), `admin/orders/[id]/resolve` (release or refund a dispute), `admin/users/[id]/password` (a new temporary password for a client or creator who forgot theirs: random, shown once, only its hash is stored, their sessions end, `PASSWORD_RESET_BY_ADMIN` in the audit log, never for an admin account), `admin/stats`.
+- Admin API: `admin/providers/[id]` (approve, send back, suspend, reinstate), `admin/reviews/[id]` (hide/restore), `admin/orders/[id]/resolve` (release or refund a dispute), `admin/users/[id]/password` (a new temporary password for a client or creator who forgot theirs: random, shown once, only its hash is stored, their sessions end, `PASSWORD_RESET_BY_ADMIN` in the audit log, never for an admin account), `admin/admins` (owner only, asks the owner's password again: a new admin account with a temporary password shown once, never an existing account turned into an admin, `ADMIN_CREATED` in the audit log), `admin/stats`.
 - The profile wizard is one client component (`components/wizard/ProfileWizard.tsx`) rather than one file per step.
 - `GET /api/orders` and `GET /api/profile` were not built; the dashboards and wizard read the database directly in server components.
 - Deliveries use the `Delivery` table; revisions reuse `IN_PROGRESS` with `revisionsUsed` incremented.

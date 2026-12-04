@@ -75,3 +75,56 @@ test("the user list never offers an admin account", async ({ page }) => {
   await settled(page);
   await expect(page.getByText("Hech kim topilmadi")).toBeVisible();
 });
+
+// The servers the suite starts set OWNER_EMAIL to the demo admin (playwright.config.ts, scripts/e2e-prod/run.sh).
+test("the owner adds an admin, who signs in but can not add admins", async ({ page }) => {
+  const email = `helper-${Date.now()}@e2e.test`;
+  await login(page, "admin@demo.test");
+  await page.goto("/admin/admins");
+  await settled(page);
+
+  await page.getByLabel("Ism-familiya").fill("Yordamchi Admin");
+  await page.getByLabel("Yangi adminning emaili").fill(email);
+  await page.getByLabel("Sizning parolingiz").fill("wrong-password");
+  await page.getByRole("button", { name: "Admin qoʻshish" }).click();
+  await expect(page.getByText("Joriy parol notoʻgʻri.").first()).toBeVisible();
+
+  await page.getByLabel("Sizning parolingiz").fill("Demo12345!");
+  await page.getByRole("button", { name: "Admin qoʻshish" }).click();
+  const shown = page.getByTestId("temp-password");
+  await expect(shown).toBeVisible();
+  const temp = (await shown.innerText()).trim();
+  await expect(page.getByTestId("admin-card").filter({ hasText: email })).toHaveCount(1);
+
+  const helper = await pwRequest.newContext({ baseURL: BASE });
+  expect((await helper.post("/api/auth/login", { data: { email, password: temp, role: "admin" } })).status()).toBe(200);
+  expect((await helper.get("/admin", { maxRedirects: 0 })).status()).toBe(200);
+  expect((await helper.get("/admin/admins", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+  expect((await helper.get("/admin/activity", { maxRedirects: 0 })).status()).toBeGreaterThanOrEqual(300);
+  const more = await helper.post("/api/admin/admins", { data: { name: "Uchinchi", email: `x-${email}`, currentPassword: temp } });
+  expect(more.status()).toBe(403);
+  await helper.dispose();
+});
+
+// Uses the approval made by the first test in this file (or makes it, when run alone on a fresh database).
+test("the owner sees who verified whom, and each admin's numbers", async ({ page }) => {
+  await login(page, "admin@demo.test");
+  await page.goto("/admin/providers");
+  await settled(page);
+  const card = page.getByTestId("provider-card").filter({ hasText: "sevara@demo.test" }).first();
+  const status = card.getByTestId("profile-status");
+  if ((await status.getAttribute("data-status")) === "PENDING_REVIEW") {
+    await card.getByRole("button", { name: "Tasdiqlash" }).click();
+    await expect(status).toHaveAttribute("data-status", "APPROVED");
+  }
+
+  await page.goto("/admin/activity");
+  await settled(page);
+  const mine = page.getByTestId("admin-stats").filter({ hasText: "admin@demo.test" });
+  await expect(mine.getByText("Tasdiqlagan ijodkorlar")).toBeVisible();
+  const approval = page.getByTestId("activity-row").filter({ hasText: "Sevara" }).filter({ hasText: "Ijodkorni tasdiqladi" });
+  await expect(approval.first()).toContainText("Demo Admin");
+
+  await mine.getByRole("link", { name: "Harakatlarini koʻrish" }).click();
+  await expect(page.getByRole("heading", { name: "Barcha harakatlar: Demo Admin" })).toBeVisible();
+});

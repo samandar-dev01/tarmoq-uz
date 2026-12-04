@@ -157,6 +157,7 @@ export TELEGRAM_BOT_TOKEN="" TELEGRAM_CHAT_ID="" TELEGRAM_WEBHOOK_SECRET=""
 export STORAGE_DRIVER="local" LOCAL_UPLOAD_DIR="$UPLOADS" MAX_UPLOAD_MB=100
 export S3_ENDPOINT="" S3_REGION="" S3_BUCKET="" S3_RECEIPTS_BUCKET="" S3_ACCESS_KEY_ID="" S3_SECRET_ACCESS_KEY=""
 export SEED_DEMO=false SEED_DEMO_PASSWORD='Demo12345!'
+export OWNER_EMAIL="admin@demo.test" # the demo admin who may add admins (tests/e2e/admin.spec.ts)
 export RATE_LIMIT_DISABLED=false # a production build ignores it anyway; the forwarder is what lets the suite through
 export NEXT_TELEMETRY_DISABLED=1
 # NODE_ENV stays unset on purpose: `next build` and `next start` set "production" themselves, and the seed

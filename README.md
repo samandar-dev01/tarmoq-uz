@@ -26,7 +26,7 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts; phone, card, Telegram name and email are never shown to the other side, before or after payment (`src/lib/contacts.ts`) |
 | Reviews | `src/app/api/orders/[id]/review`, `src/lib/reviews.ts` | one per completed order, rating recalculated |
 | Client and provider dashboards | `src/app/dashboard/*` | next-action hints, earnings, escrow |
-| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats |
+| Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats; the owner (`OWNER_EMAIL`) adds admin accounts and sees what each admin has done, including who verified whom |
 | Audit log | `src/lib/audit.ts` | agreement acceptance, payments, approvals, admin actions |
 | Loading, error, empty, success states | `src/components/ui`, `loading.tsx`, `error.tsx` | used on every data screen |
 | Design system | `tailwind.config.ts`, `src/app/globals.css`, `src/components/ui` | Colours (CSS variables), fonts, radii and shadows live in one place: change a variable in `globals.css` to re-skin the site. Two colour schemes share those variables: dark (the default for a first visit) and light (`html[data-theme="light"]`). The header's sun/moon button (`ThemeToggle`) flips it and remembers the choice in the `theme` cookie; the root layout reads the cookie, so the first byte of every page is already in the right scheme. A new colour needs a value in both blocks (`tests/unit/themeContrast.test.ts` checks every real pairing for contrast). Shared pieces: `Button`/`ButtonLink`, `Card`, `Container`, `Field`, `Avatar`, `Stars`, `StatTile`, `NavLink`, `Alert`, `EmptyState`, `Icon`, `ThemeToggle`, `Menu` (a dropdown with keyboard support). A signed-in person gets one account menu in the header (`AccountMenu`, built on `Menu`), and the footer's links follow who is looking; both lists come from `src/lib/shellNav.ts`. |
@@ -196,6 +196,7 @@ See `.env.example`. The important ones:
 |---|---|
 | `DATABASE_URL` | Postgres connection string |
 | `AUTH_SECRET` | Signs session cookies. Required, 32+ random characters (`openssl rand -base64 32`); the placeholder from `.env.example` is refused. **Change in production.** |
+| `OWNER_EMAIL` | Optional. The sign-in email of the one admin account that may add other admins (**Admin, Adminlar**) and sees what every admin has done (**Admin, Admin statistikasi**). Only that account sees these pages. Empty = nobody can. Set it in the host's dashboard, not in git. |
 | `PAYOUT_ENCRYPTION_KEY` | Encrypts creators' payout card numbers: 32 random bytes, base64. **Required in production** before a card can be saved. Set it once and keep it. |
 | `STORAGE_DRIVER` | `local` (dev) or `s3` |
 | `MAX_UPLOAD_MB` | Largest accepted delivery video (default 100) |
@@ -273,7 +274,7 @@ The client presses "Karta bilan onlayn toʻlash", pays on Whop's page, and the o
 3. **Build and run**, either:
    - Docker: `docker build -t creators . && docker run -p 3000:3000 --env-file .env creators` (the container applies migrations and DB constraints on start), or
    - Node host: `npm ci && npm run build && npm run db:deploy && npm run db:constraints && npm start`.
-4. **Create the first admin** (do not run the demo seed in production). Register normally, then in the database run: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';`
+4. **Create the first admin** (do not run the demo seed in production). Register normally, then in the database run: `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';` Then set `OWNER_EMAIL` to that same address: this account can now add further admins from **Admin, Adminlar** (a new account with a temporary password, shown once), and no other admin can.
 5. **Put it behind HTTPS** (a reverse proxy such as Caddy or nginx, or your platform's TLS). Cookies are marked `secure` in production. The visitor's address (used for rate limiting and the agreement acceptance IP) is read from Cloudflare's `CF-Connecting-IP` header, else from the **last** `X-Forwarded-For` entry. Never from the first entry, which a visitor can write themselves. If you host somewhere without Cloudflare in front, remove the `CF-Connecting-IP` line in `clientIp()` (`src/lib/http.ts`).
 6. **Back up** the database regularly and enable versioning or lifecycle rules on the bucket.
 7. **Set a request body limit** on the proxy at least as large as `MAX_UPLOAD_MB`.
@@ -326,6 +327,7 @@ The site is one Next.js app, so pages and API deploy together. Everything below 
    To remove demo and test data that is already there: `npm run db:purge-demo` (a dry run that lists what would go), then `npm run db:purge-demo -- --confirm`.
 5. **Make yourself admin:** register on the site, then run in the Supabase SQL editor:
    `UPDATE "User" SET role = 'ADMIN' WHERE email = 'you@example.com';`
+   Then add `OWNER_EMAIL` (that same address) under the service's *Environment* in Render, so that only this account can add more admins.
 6. **UptimeRobot:** HTTP(s) monitor on `https://<site>/api/health?db=1`, interval 5 minutes. This keeps the Render instance awake (it sleeps after 15 idle minutes) and, because that address asks the database a question, stops Supabase pausing the project after a week of silence. (The home page no longer does that by itself: it is served from a short-lived cache, see `src/lib/publicCache.ts`.) A monitor that still points at `/` keeps the instance awake but no longer touches the database.
 
 Free-plan limits to know: videos up to 25 MB (set by `MAX_UPLOAD_MB`), 512 MB RAM, shared CPU, no SLA. Payments are still the sandbox.
