@@ -164,7 +164,7 @@ npm test             # unit: order state machine, sandbox card rules and fees, a
 npm run test:e2e     # needs the app's database to be migrated and seeded
 ```
 
-The Playwright suite (`tests/e2e`) covers: the full client journey above through the UI (`client-journey.spec.ts`); anonymous, client, provider and admin permission boundaries and order/conversation privacy (`permissions.spec.ts`); payment tamper-resistance, declined cards, double payment, upload validation, one review per order (`payments.spec.ts`); admin approval (`admin.spec.ts`); and the health check and its test stream (`health.spec.ts`).
+The Playwright suite (`tests/e2e`) covers: the full client journey above through the UI (`client-journey.spec.ts`); anonymous, client, provider and admin permission boundaries and order/conversation privacy (`permissions.spec.ts`); payment tamper-resistance, declined cards, double payment, upload validation, one review per order (`payments.spec.ts`); admin approval (`admin.spec.ts`); a creator's uploaded portfolio video (`portfolio.spec.ts`); and the health check and its test stream (`health.spec.ts`).
 
 ### 8.5 Production-style test run
 
@@ -205,6 +205,7 @@ See `.env.example`. The important ones:
 | `APP_URL` | The site's public address, no trailing slash (live: `https://tarmoq-uz.onrender.com`). Canonical links, the sitemap, `robots.txt`, Open Graph and `llms.txt` are built from it; falls back to Render's `RENDER_EXTERNAL_URL`, then `http://localhost:3000`. See section 14. |
 | `GOOGLE_SITE_VERIFICATION`, `YANDEX_VERIFICATION` | Optional. The verification codes from Google Search Console and Yandex Webmaster; when set, the matching `<meta>` tag is added to every page. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Switch on "Continue with Google" (see "Sign in with Google" below). Both must be set, or no Google button is shown. |
+| `S3_PORTFOLIO_BUCKET`, `PORTFOLIO_TOTAL_MB` | Creators' portfolio videos and photos have their own private bucket (MP4, MOV, WebM, JPG, PNG, WebP, 25 MB); create it before uploads are used on the live site. All of them together may take at most `PORTFOLIO_TOTAL_MB` (default 500), because storage is shared with paid orders. Older link-only portfolio items stay in the database and are shown to nobody. |
 | `S3_AVATARS_BUCKET` | Profile photos have their own private bucket (JPG, PNG, WebP, 2 MB). Create it before photos are used on the live site. |
 | `RESEND_API_KEY`, `MAIL_FROM` | Optional. Email through resend.com: password reset ("Parolni unutdingizmi?") and address confirmation appear only when both are set. `MAIL_DRIVER=log` writes mail to the server log in development only. |
 

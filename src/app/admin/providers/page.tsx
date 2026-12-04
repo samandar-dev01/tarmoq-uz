@@ -14,7 +14,11 @@ export default async function AdminProviders() {
   const profiles = await prisma.providerProfile.findMany({
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { user: { select: { name: true, email: true } }, _count: { select: { services: { where: { isActive: true } }, portfolio: true } } },
+    include: {
+      user: { select: { name: true, email: true } },
+      portfolio: { where: { fileKey: { not: null } }, select: { mimeType: true } },
+      _count: { select: { services: { where: { isActive: true } } } },
+    },
   });
   profiles.sort((a, b) => (RANK[a.status] ?? 9) - (RANK[b.status] ?? 9));
 
@@ -35,7 +39,9 @@ export default async function AdminProviders() {
                   <p className="mt-2 flex flex-wrap gap-2">
                     <span className={tagClasses("paper")}>{p.city}</span>
                     <span className={tagClasses("paper")}>{p._count.services} ta paket</span>
-                    <span className={tagClasses("paper")}>{p._count.portfolio} ta portfolio ishi</span>
+                    <span className={tagClasses("paper")}>
+                      {p.portfolio.length === 0 ? "Portfolio yoʻq" : p.portfolio[0]!.mimeType?.startsWith("video/") ? "Portfolio: video" : "Portfolio: rasm"}
+                    </span>
                   </p>
                   <ButtonLink href={`/providers/${p.slug}`} variant="link" className="mt-2 inline-block text-sm">Profilni koʻrish</ButtonLink>
                 </div>

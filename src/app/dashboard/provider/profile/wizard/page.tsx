@@ -19,7 +19,7 @@ export default async function WizardPage() {
       where: { userId: user.id },
       include: {
         services: { where: { isActive: true }, orderBy: { id: "asc" } }, // ids are time-ordered; Service has no createdAt column
-        portfolio: { orderBy: { sortOrder: "asc" } },
+        portfolio: { orderBy: { sortOrder: "asc" }, select: { id: true, fileKey: true, mimeType: true, hasPoster: true } },
       },
     }),
     prisma.category.findMany({ orderBy: { name: "asc" }, select: { id: true, slug: true, name: true, nameRu: true } }),
@@ -48,7 +48,9 @@ export default async function WizardPage() {
       id: s.id, title: s.title, description: s.description, price: s.price, deliveryDays: s.deliveryDays, revisions: s.revisions,
       subcategory: s.subcategory, questions: s.questions, faq: readQa(s.faq),
     })),
-    portfolio: profile.portfolio.map((i) => ({ title: i.title, videoUrl: i.videoUrl, imageUrl: i.imageUrl })),
+    // The storage key stays on the server: the browser gets only what it needs to show the file.
+    portfolio: profile.portfolio.filter((i) => i.fileKey).map(({ id, mimeType, hasPoster }) => ({ id, mimeType, hasPoster })),
+    hadLinks: profile.portfolio.some((i) => !i.fileKey),
   };
 
   return (

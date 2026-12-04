@@ -24,8 +24,8 @@ export async function readFile(key: string, area: StorageArea = "deliveries"): P
   return size === null ? null : { stream: local.read(key), size };
 }
 
-export async function signedFileUrl(key: string, filename: string, contentType: string, download: boolean, area: StorageArea = "deliveries") {
-  return (await import("./s3")).signedUrl(key, filename, contentType, download, area);
+export async function signedFileUrl(key: string, filename: string, contentType: string, download: boolean, area: StorageArea = "deliveries", seconds = 300) {
+  return (await import("./s3")).signedUrl(key, filename, contentType, download, area, seconds);
 }
 
 export { local as localStore };

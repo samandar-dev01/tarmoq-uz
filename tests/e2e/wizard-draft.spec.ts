@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { jasurServiceId, registerApi, settled } from "./helpers";
 
@@ -42,7 +43,7 @@ test("a new creator moves freely through the five steps, saves a draft, and is t
   await tabs.nth(2).click();
   await page.getByLabel("Nomi").fill("Reels bir kunda");
   await page.getByRole("button", { name: "Keyingisi" }).click();
-  await expect(page.getByRole("heading", { level: 3, name: "1-ish" })).toBeVisible();
+  await expect(page.getByLabel("Video yuklash")).toBeAttached();
   await page.reload();
   await settled(page);
   await tabs.nth(0).click();
@@ -59,8 +60,15 @@ test("a new creator moves freely through the five steps, saves a draft, and is t
 
   // Fill the gaps in a different order than the steps, then send.
   await tabs.nth(3).click();
-  await page.getByLabel("Nomi").fill("Kafe uchun reel");
-  await page.getByLabel("Video havola").fill("https://example.com/reel");
+  await page.getByLabel("Video yuklash").setInputFiles("tests/e2e/fixtures/reel.webm");
+  await expect(page.getByText("Fayl yuklandi.")).toBeVisible();
+  // Saving the draft keeps the uploaded video.
+  await draft.click();
+  await expect(page.getByText("Qoralama saqlandi.")).toBeVisible();
+  await page.reload();
+  await settled(page);
+  await tabs.nth(3).click();
+  await expect(page.locator("video")).toBeVisible();
   await tabs.nth(1).click();
   await page.locator("fieldset label", { hasText: "Rus" }).locator("input").check();
   await tabs.nth(2).click();
@@ -77,26 +85,21 @@ test("a new creator moves freely through the five steps, saves a draft, and is t
   await context.close();
 });
 
-test("the draft save of the API: only the direction is needed, a bad link is refused, nobody else's package is touched", async () => {
+test("the draft save of the API: only the direction is needed, the uploaded file is kept, nobody else's package is touched", async () => {
   const { ctx } = await registerApi("PROVIDER");
   const wizard = await (await ctx.get("/dashboard/provider/profile/wizard")).text();
   const categoryId = /<option value="([a-z0-9]{10,})"/.exec(wizard)?.[1];
   expect(categoryId).toBeTruthy();
-  const rest = { bio: "", city: "Andijon", languages: [], services: [], items: [] };
+  const rest = { bio: "", city: "Andijon", languages: [], services: [] };
   const save = (data: object, step = 1) => ctx.put("/api/profile", { data: { step, draft: true, data: { headline: "", categoryId, ...rest, ...data } } });
 
   // Without a direction there is no profile to keep a draft in.
   expect((await save({ categoryId: "" })).status()).toBe(400);
 
   // With only the direction, everything else empty, the draft is kept; an empty package row is not.
-  const first = await save({ services: [{ title: "", description: "" }], items: [{ title: "", videoUrl: "", imageUrl: "" }] });
+  const first = await save({ services: [{ title: "", description: "" }] });
   expect(first.status()).toBe(200);
   expect((await first.json()).serviceIds).toEqual([null]);
-
-  // A link that is not https is refused even in a draft, and the answer says which field.
-  const bad = await save({ items: [{ title: "x", videoUrl: "javascript:alert(1)", imageUrl: "" }] }, 4);
-  expect(bad.status()).toBe(400);
-  expect((await bad.json()).issues).toEqual([{ path: "items.0.videoUrl", message: "Havola https:// bilan boshlanishi kerak" }]);
 
   // Someone else's package cannot be taken over by sending its id.
   const stranger = await jasurServiceId((await registerApi("CLIENT")).ctx); // a creator cannot open another creator's page
@@ -111,21 +114,25 @@ test("the draft save of the API: only the direction is needed, a bad link is ref
   expect((await two.json()).profile.services).toHaveLength(1);
 
   // Sending lists every gap, each with its step: a half-written draft does not pass.
-  await save({ headline: "Kalta", services: [{ id, title: "Reels", description: "qisqa", price: 150000 }], items: [{ title: "Ish", videoUrl: "", imageUrl: "" }] }, 5);
+  await save({ headline: "Kalta", services: [{ id, title: "Reels", description: "qisqa", price: 150000 }] }, 5);
   const early = await ctx.put("/api/profile", { data: { step: 5 } });
   expect(early.status()).toBe(422);
   expect((await early.json()).details.problems).toEqual([
     "Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).",
     "Kamida bitta tilni tanlang (2-qadam).",
     "Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).",
-    "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).",
+    "Portfolioga kamida bitta ish qoʻshing (4-qadam).",
   ]);
+
+  const reel = { name: "reel.webm", mimeType: "video/webm", buffer: readFileSync("tests/e2e/fixtures/reel.webm") };
+  const uploaded = await ctx.post("/api/profile/portfolio", { multipart: { file: reel } });
+  expect(uploaded.status()).toBe(201);
+  const { item } = await uploaded.json();
 
   // A draft may hold a contact, but it cannot be sent with one: the profile is public.
   const complete = {
     headline: HEADLINE, languages: ["Rus"],
     services: [{ id, title: "Reels", description: "Bir kunlik syomka va montaj.", price: 150000, deliveryDays: 3, revisions: 1 }],
-    items: [{ title: "Ish", videoUrl: "https://example.com/reel", imageUrl: "" }],
   };
   expect((await save({ ...complete, equipment: "Sony, tel 90 123 45 67" }, 5)).status()).toBe(200);
   const withContact = await ctx.put("/api/profile", { data: { step: 5 } });
@@ -133,12 +140,9 @@ test("the draft save of the API: only the direction is needed, a bad link is ref
   expect((await withContact.json()).details.problems).toEqual(["Telefon, karta, Telegram nomi yoki emailni oʻchiring (2-qadam)."]);
 
   // Complete, it goes through; after that a draft save is refused (a sent profile is edited step by step).
-  const full = await save({
-    headline: HEADLINE, languages: ["Rus"],
-    services: [{ id, title: "Reels", description: "Bir kunlik syomka va montaj.", price: 150000, deliveryDays: 3, revisions: 1 }],
-    items: [{ title: "Ish", videoUrl: "https://example.com/reel", imageUrl: "" }],
-  }, 5);
+  const full = await save(complete, 5);
   expect(full.status()).toBe(200);
+  expect((await full.json()).profile.portfolio).toEqual([item]); // no draft save touched the file
   expect((await ctx.put("/api/profile", { data: { step: 5 } })).status()).toBe(200);
   expect((await save({}, 1)).status()).toBe(409);
 });

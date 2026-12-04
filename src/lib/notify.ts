@@ -74,6 +74,23 @@ export async function sendToChat(token: string, chatId: string, text: string): P
 export const notifyProfileSubmitted = (p: { name: string; city?: string | null }) =>
   sendTelegram(profileSubmittedMessage(p));
 
+/** A creator who is already listed, or waiting for review, put up a new file: nobody has looked at it yet. */
+export function portfolioUploadedMessage(p: { name: string; slug: string }): string {
+  const base = baseUrl();
+  const path = `/providers/${p.slug}`;
+  return [
+    `A creator uploaded a new portfolio file: ${oneLine(p.name) || "(no name)"}`,
+    "Check that it shows no phone number or Telegram name.",
+    base ? `Watch: ${base}${path}` : `Watch at ${path}`,
+  ].join("\n");
+}
+
+export const notifyPortfolioUploaded = (p: { name: string; slug: string }) => sendTelegram(portfolioUploadedMessage(p));
+
+/** The space set aside for portfolio files is used up, so a creator's upload was refused. */
+export const notifyPortfolioFull = () =>
+  sendTelegram("Portfolio storage is full: a creator's upload was refused. Free some space or raise PORTFOLIO_TOTAL_MB.");
+
 /** Amount and order code only. No names, emails or phone numbers ever go into a Telegram message. */
 export function paymentClaimedMessage(p: { amount: number; reference: string }): string {
   const base = baseUrl();

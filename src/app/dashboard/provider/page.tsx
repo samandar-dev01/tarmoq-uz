@@ -30,7 +30,7 @@ export default async function ProviderDashboard() {
   const [profile, orders, earned, held, owed, income, telegram] = await Promise.all([
     prisma.providerProfile.findUnique({
       where: { userId: user.id },
-      select: { slug: true, status: true, ratingAvg: true, ratingCount: true, payoutHolder: true, payoutCardLast4: true, viewCount: true },
+      select: { slug: true, status: true, ratingAvg: true, ratingCount: true, payoutHolder: true, payoutCardLast4: true, viewCount: true, portfolio: { select: { fileKey: true } } },
     }),
     prisma.order.findMany({
       where: { providerId: user.id },
@@ -83,6 +83,16 @@ export default async function ProviderDashboard() {
           </Alert>
         )}
       </div>
+
+      {/* Links from before uploads are shown to nobody, so their creators are asked for a file. */}
+      {profile && profile.status !== "SUSPENDED" && profile.portfolio.length > 0 && profile.portfolio.every((i) => !i.fileKey) && (
+        <div className="mt-3">
+          <Alert variant="info">
+            {t("Portfoliodagi havolalar endi mijozlarga koʻrinmaydi. Ularning oʻrniga fayl yuklang.")}{" "}
+            <ButtonLink href="/dashboard/provider/profile/wizard" variant="link">{t("Profilni tahrirlash")}</ButtonLink>
+          </Alert>
+        </div>
+      )}
 
       {alerts && <TelegramAlerts connected={!!telegram?.telegramChatId} />}
 

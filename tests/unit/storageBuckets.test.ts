@@ -45,6 +45,11 @@ describe("bucketFor", () => {
     expect(bucketFor("receipts", { S3_BUCKET: "everything", S3_RECEIPTS_BUCKET: "  " })).toBe("everything");
   });
 
+  it("keeps portfolio files in their own bucket and never lets them share another", () => {
+    expect(bucketFor("portfolio", { S3_BUCKET: "deliveries", S3_PORTFOLIO_BUCKET: "portfolio" })).toBe("portfolio");
+    expect(() => bucketFor("portfolio", { S3_BUCKET: "deliveries" })).toThrow("S3_PORTFOLIO_BUCKET");
+  });
+
   it("returns null when nothing is configured, and never lets videos use the receipts bucket", () => {
     expect(bucketFor("deliveries", {})).toBeNull();
     expect(bucketFor("receipts", {})).toBeNull();

@@ -39,7 +39,7 @@ export async function remove(key: string, area: StorageArea = "deliveries") {
   await s3().send(new DeleteObjectCommand({ Bucket: bucket(area), Key: key }));
 }
 
-export async function signedUrl(key: string, filename: string, contentType: string, download: boolean, area: StorageArea = "deliveries") {
+export async function signedUrl(key: string, filename: string, contentType: string, download: boolean, area: StorageArea = "deliveries", seconds = 300) {
   return getSignedUrl(
     s3(),
     new GetObjectCommand({
@@ -48,7 +48,7 @@ export async function signedUrl(key: string, filename: string, contentType: stri
       ResponseContentType: contentType,
       ResponseContentDisposition: contentDisposition(filename, download),
     }),
-    { expiresIn: 300 },
+    { expiresIn: seconds },
   );
 }
 

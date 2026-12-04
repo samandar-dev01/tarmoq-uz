@@ -616,12 +616,10 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await page.getByRole("button", { name: "Далее" }).click();
 
     // Step 4 and 5: the portfolio, then the check, in Russian with Russian names of the stored values.
-    await expect(page.getByLabel("Ссылка на видео")).toBeVisible(); // the move waits for the save: do not type into step 3 meanwhile
-    await page.getByLabel("Название").fill("Рилс для кафе");
-    await page.getByLabel("Ссылка на видео").fill("http://example.com/reel");
-    await page.getByRole("button", { name: "Сохранить как черновик" }).click();
-    await expect(page.getByText("Ссылка должна начинаться с https://")).toBeVisible();
-    await page.getByLabel("Ссылка на видео").fill("https://example.com/reel");
+    await expect(page.getByText("Загрузите одно лучшее видео: MP4, MOV или WebM, не более 25 МБ.")).toBeVisible(); // the move waits for the save
+    await page.getByLabel("Загрузить видео").setInputFiles("tests/e2e/fixtures/reel.webm");
+    await expect(page.getByText("Файл загружен.")).toBeVisible();
+    expect(await uzbekLeftovers(page)).toEqual([]);
     await page.getByRole("button", { name: "Далее" }).click();
     await expect(page.getByRole("heading", { level: 2, name: "Проверьте профиль" })).toBeVisible();
     await expect(page.getByText("Локация", { exact: true })).toBeVisible();

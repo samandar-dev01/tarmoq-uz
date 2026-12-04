@@ -61,8 +61,8 @@ export const CARD_SELECT = {
   startingPrice: true, ratingAvg: true, ratingCount: true, completedCount: true, languages: true,
   user: { select: { id: true, name: true, avatarUpdatedAt: true, lastSeenAt: true } },
   category: { select: { name: true, nameRu: true } },
-  // The card's preview of the work (up to three pictures are shown; a few more are read for items with no picture).
-  portfolio: { orderBy: { sortOrder: "asc" }, take: 8, select: { imageUrl: true, videoUrl: true } },
+  // The card's preview of the work: uploaded files only.
+  portfolio: { where: { fileKey: { not: null } }, orderBy: { sortOrder: "asc" }, take: 3, select: { id: true, mimeType: true, hasPoster: true } },
 } satisfies Prisma.ProviderProfileSelect;
 
 /** Who may be listed at all: approved profiles of active accounts. */
@@ -133,7 +133,7 @@ export const SERVICE_SELECT = {
     select: {
       slug: true, ratingAvg: true, ratingCount: true, completedCount: true,
       user: { select: { id: true, name: true, avatarUpdatedAt: true, lastSeenAt: true } },
-      portfolio: { orderBy: { sortOrder: "asc" }, take: 4, select: { imageUrl: true, videoUrl: true } },
+      portfolio: { where: { fileKey: { not: null } }, orderBy: { sortOrder: "asc" }, take: 3, select: { id: true, mimeType: true, hasPoster: true } },
     },
   },
 } satisfies Prisma.ServiceSelect;

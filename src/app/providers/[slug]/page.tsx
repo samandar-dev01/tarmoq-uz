@@ -24,7 +24,8 @@ import { LEVEL_LABEL, sellerLevel } from "@/lib/levels";
 import { isOnline, usualResponseHours } from "@/lib/presence";
 import { readQa } from "@/lib/serviceDetails";
 import { Alert } from "@/components/ui/Alert";
-import { Avatar, coverArt } from "@/components/ui/Avatar";
+import { Avatar } from "@/components/ui/Avatar";
+import { PortfolioMedia } from "@/components/PortfolioMedia";
 import { buttonClasses } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, cardClasses, tagClasses } from "@/components/ui/Card";
@@ -46,7 +47,8 @@ const getProfile = cache((slug: string) =>
       user: { select: { id: true, name: true, isActive: true, createdAt: true, avatarUpdatedAt: true, lastSeenAt: true } },
       category: { select: { name: true, nameRu: true } },
       services: { where: { isActive: true }, orderBy: { price: "asc" } },
-      portfolio: { orderBy: { sortOrder: "asc" } },
+      // Uploaded files only: links from before uploads are shown to nobody.
+      portfolio: { where: { fileKey: { not: null } }, orderBy: { sortOrder: "asc" }, select: { id: true, mimeType: true, hasPoster: true } },
     },
   }),
 );
@@ -144,30 +146,14 @@ export default async function ProviderPage(props: Props) {
     <section>
       <h2 className="sr-only">{t("Portfolio")}</h2>
       {profile.portfolio.length === 0 ? (
-        <EmptyState title={t("Portfolioga hali ish qoʻshilmagan")} description={t("Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.")} />
+        <EmptyState
+          title={t("Portfolioga hali ish qoʻshilmagan")}
+          description={isOwner ? t("Profilni tahrirlab, Portfolio qadamida fayl yuklang.") : t("Ijodkor ishlarini qoʻshganda, ular shu yerda koʻrinadi.")}
+        />
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:gap-4">
-          {profile.portfolio.map((item) => (
-            <li key={item.id} className="relative aspect-[4/5] overflow-hidden rounded-card border border-line-strong bg-paper-deep">
-              {item.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
-              ) : (
-                <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-                  <div className="ikat absolute -inset-4" style={{ background: coverArt(item.id) }} />
-                </div>
-              )}
-              <div className="absolute inset-x-0 bottom-0 bg-media/65 px-3 pb-2 pt-3 text-on-accent">
-                <p className="line-clamp-2 text-sm font-bold">{item.title}</p>
-                {item.videoUrl && (
-                  <a href={item.videoUrl} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
-                    {t("Videoni koʻrish")}
-                  </a>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-4">
+          {profile.portfolio.map((item) => <PortfolioMedia key={item.id} item={item} label={t("Portfolio")} />)}
+        </div>
       )}
     </section>
   );

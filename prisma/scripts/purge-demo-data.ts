@@ -19,6 +19,7 @@
  */
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { posterKeyOf } from "../../src/lib/portfolioPure";
 import { removeFile } from "../../src/lib/storage";
 
 const prisma = new PrismaClient();
@@ -71,16 +72,17 @@ async function main() {
   });
   const conversationIds = conversations.map((c) => c.id);
   const reviewWhere = { OR: [{ orderId: { in: orderIds } }, { authorId: { in: ids } }, { providerUserId: { in: ids } }] };
-  const [reviews, deliveries, payments, messages] = await Promise.all([
+  const [reviews, deliveries, payments, messages, portfolio] = await Promise.all([
     prisma.review.findMany({ where: reviewWhere, select: { id: true, providerUserId: true, comment: true, author: { select: { name: true } } } }),
     prisma.delivery.findMany({ where: { orderId: { in: orderIds } }, select: { fileKey: true } }),
     prisma.payment.count({ where: { orderId: { in: orderIds } } }),
     prisma.message.count({ where: { OR: [{ conversationId: { in: conversationIds } }, { senderId: { in: ids } }] } }),
+    prisma.portfolioItem.findMany({ where: { fileKey: { not: null }, profile: { userId: { in: ids } } }, select: { fileKey: true, hasPoster: true } }),
   ]);
 
   console.log(`Accounts (${fake.length}):`);
   for (const u of fake) console.log(`  ${u.role.padEnd(8)} ${u.email}  "${u.name}"`);
-  console.log(`\nOrders: ${orders.length}   Payments: ${payments}   Delivered files: ${deliveries.length}`);
+  console.log(`\nOrders: ${orders.length}   Payments: ${payments}   Delivered files: ${deliveries.length}   Portfolio files: ${portfolio.length}`);
   console.log(`Conversations: ${conversations.length}   Messages: ${messages}`);
   console.log(`Reviews (${reviews.length}):`);
   for (const r of reviews) console.log(`  by "${r.author.name}": ${r.comment.slice(0, 60)}`);
@@ -130,6 +132,12 @@ async function main() {
     }
   }
   console.log(`Delivered files removed: ${removed}/${deliveries.length}`);
+
+  for (const item of portfolio) {
+    for (const key of [item.fileKey!, ...(item.hasPoster ? [posterKeyOf(item.fileKey!)] : [])]) {
+      await removeFile(key, "portfolio").catch((e) => console.warn(`  could not remove file ${key}: ${e instanceof Error ? e.message : e}`));
+    }
+  }
 }
 
 main()

@@ -202,7 +202,7 @@ describe("what the server returns without throwing it", () => {
     const problems = [
       "Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).", "Kamida bitta tilni tanlang (2-qadam).", "Kamida bitta paket qoʻshing (3-qadam).",
       "Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).",
-      "Portfolioga kamida bitta ish qoʻshing (4-qadam).", "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).",
+      "Portfolioga kamida bitta ish qoʻshing (4-qadam).",
       "Qoralamani saqlash uchun avval 1-qadamda yoʻnalishni tanlang.",
       ...[1, 2, 3, 4].map((step) => `Telefon, karta, Telegram nomi yoki emailni oʻchiring (${step}-qadam).`),
     ];

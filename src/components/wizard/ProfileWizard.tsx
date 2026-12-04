@@ -12,10 +12,12 @@ import { tk } from "@/i18n/dictionary";
 import { formatUZS } from "@/lib/format";
 import { catalogName, findCategory } from "@/lib/catalog";
 import { MAX_FAQ, type Faq } from "@/lib/serviceDetails";
+import type { PortfolioMediaItem } from "@/components/PortfolioMedia";
+import { PHOTO_CATEGORY } from "@/lib/portfolioPure";
+import { PortfolioUpload } from "./PortfolioUpload";
 
 type Status = "DRAFT" | "PENDING_REVIEW" | "APPROVED" | "SUSPENDED";
 type ServiceRow = { id?: string; title: string; description: string; price: string; deliveryDays: string; revisions: string; subcategory: string; questions: string; faq: Faq[] };
-type ItemRow = { title: string; videoUrl: string; imageUrl: string };
 type Issue = { path: string; message: string };
 type ApiService = { id: string; title: string; description: string; price: number; deliveryDays: number; revisions: number; subcategory: string | null; questions: string[] | null; faq: Faq[] };
 
@@ -24,14 +26,15 @@ export type WizardInitial = {
   headline: string; bio: string; categoryId: string;
   city: string; district: string; equipment: string; languages: string[];
   services: ApiService[];
-  portfolio: { title: string; videoUrl: string | null; imageUrl: string | null }[];
+  portfolio: PortfolioMediaItem[];
+  /** Links added before uploads existed. */
+  hadLinks: boolean;
 } | null;
 
 const STEPS = [tk("Asosiy"), tk("Joylashuv"), tk("Paketlar"), tk("Portfolio"), tk("Tekshirish")];
 const blankService = (): ServiceRow => ({ title: "", description: "", price: "", deliveryDays: "3", revisions: "1", subcategory: "", questions: "", faq: [] });
 // The questions are written one per line; empty lines are not questions.
 const lines = (text: string) => text.split("\n").map((x) => x.trim()).filter(Boolean);
-const blankItem = (): ItemRow => ({ title: "", videoUrl: "", imageUrl: "" });
 const toRows = (s: ApiService[]): ServiceRow[] =>
   s.map((x) => ({
     id: x.id, title: x.title, description: x.description, price: String(x.price), deliveryDays: String(x.deliveryDays), revisions: String(x.revisions),
@@ -56,9 +59,8 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
   const [equipment, setEquipment] = useState(initial?.equipment ?? "");
   const [languages, setLanguages] = useState<string[]>(initial?.languages ?? []);
   const [services, setServices] = useState<ServiceRow[]>(initial?.services.length ? toRows(initial.services) : [blankService()]);
-  const [items, setItems] = useState<ItemRow[]>(
-    initial?.portfolio.length ? initial.portfolio.map((i) => ({ title: i.title, videoUrl: i.videoUrl ?? "", imageUrl: i.imageUrl ?? "" })) : [blankItem()],
-  );
+  const [upload, setUpload] = useState<PortfolioMediaItem | null>(initial?.portfolio[0] ?? null);
+  const [uploading, setUploading] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [drafting, setDrafting] = useState(false); // the draft button's own spinner
@@ -91,7 +93,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
    * "button" is the draft button: it says it was saved, or what is wrong. "submit" is the save before sending for review.
    */
   async function saveDraft(stepNo: number, mode: "quiet" | "button" | "submit"): Promise<boolean> {
-    const data = { headline, bio, categoryId, city, district, equipment, languages, services: servicePayload(), items };
+    const data = { headline, bio, categoryId, city, district, equipment, languages, services: servicePayload() };
     const key = JSON.stringify({ ...data, services: data.services.map((s) => ({ ...s, id: undefined })) });
     if (mode === "quiet" && key === savedDraft.current) return true;
     const loud = mode !== "quiet";
@@ -171,9 +173,9 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
 
   const nav = (children: ReactNode) => (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-      {step > 1 ? <Button type="button" variant="secondary" disabled={saving} onClick={() => go(step - 1)}>{t("Orqaga")}</Button> : <span />}
+      {step > 1 ? <Button type="button" variant="secondary" disabled={saving || uploading} onClick={() => go(step - 1)}>{t("Orqaga")}</Button> : <span />}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {isDraft && <Button type="button" variant="secondary" loading={drafting} disabled={!ready || saving} onClick={() => saveDraft(step, "button")}>{t("Qoralama sifatida saqlash")}</Button>}
+        {isDraft && <Button type="button" variant="secondary" loading={drafting} disabled={!ready || saving || uploading} onClick={() => saveDraft(step, "button")}>{t("Qoralama sifatida saqlash")}</Button>}
         {children}
       </div>
     </div>
@@ -188,7 +190,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
             <li key={label}>
               <button
                 type="button"
-                disabled={saving}
+                disabled={saving || uploading}
                 aria-current={n === step ? "step" : undefined}
                 onClick={() => go(n)}
                 className={`min-h-12 w-full rounded-ctl border py-2 font-bold transition-colors duration-150 ${locale === "ru" ? "px-0.5 sm:px-1" : "px-1"} ${
@@ -309,31 +311,16 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
         )}
 
         {step === 4 && (
-          <form onSubmit={(e) => onStep(e, 4, { items })} noValidate>
-            <p className="mb-4 text-ink-soft">{t("Eng yaxshi ishlaringizga havola qoʻying (YouTube, Instagram, Google Drive yoki rasm). Havolalar https:// bilan boshlanishi kerak.")}</p>
-            {fe("items") && <p className="mb-4 text-sm font-semibold text-pomegranate-deep">{fe("items")}</p>}
-            <div className="space-y-5">
-              {items.map((it, i) => {
-                const set = (patch: Partial<ItemRow>) => setItems(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-                return (
-                  <Card key={i} tone="tint" padding="md">
-                    <div className="mb-4 flex items-center justify-between">
-                      <h3>{t("{n}-ish", { n: i + 1 })}</h3>
-                      {items.length > 1 && <Button type="button" variant="ghost" size="sm" onClick={() => setItems(items.filter((_, j) => j !== i))}>{t("Oʻchirish")}</Button>}
-                    </div>
-                    <div className="space-y-4">
-                      <Field label={t("Nomi")} value={it.title} onChange={(e) => set({ title: e.target.value })} error={fe(`items.${i}.title`)} />
-                      <Field label={t("Video havola")} type="url" value={it.videoUrl} onChange={(e) => set({ videoUrl: e.target.value })} placeholder="https://" error={fe(`items.${i}.videoUrl`)} />
-                      <Field label={t("Rasm havolasi (ixtiyoriy)")} type="url" value={it.imageUrl} onChange={(e) => set({ imageUrl: e.target.value })} placeholder="https://" error={fe(`items.${i}.imageUrl`)} />
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-            {items.length < 8 && (
-              <Button type="button" variant="secondary" size="sm" className="mt-4" onClick={() => setItems([...items, blankItem()])}>{t("+ Yana ish qoʻshish")}</Button>
-            )}
-            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting}>{forward}</Button>)}
+          <form onSubmit={(e) => onStep(e, 4, {})} noValidate>
+            <PortfolioUpload
+              item={upload}
+              allowPhoto={categories.find((c) => c.id === categoryId)?.slug === PHOTO_CATEGORY}
+              hadLinks={initial?.hadLinks ?? false}
+              busy={uploading}
+              onBusy={setUploading}
+              onUploaded={setUpload}
+            />
+            {nav(<Button type="submit" loading={saving && !drafting} disabled={!ready || drafting || uploading}>{forward}</Button>)}
           </form>
         )}
 
@@ -355,7 +342,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
                   ) : "—"}
                 </dd>
               </div>
-              <div><dt className="text-sm font-semibold text-ink-soft">{t("Portfolio ishlari")}</dt><dd>{t("{n} ta", { n: items.filter((i) => i.title).length })}</dd></div>
+              <div><dt className="text-sm font-semibold text-ink-soft">{t("Portfolio ishlari")}</dt><dd>{t("{n} ta", { n: upload ? 1 : 0 })}</dd></div>
             </dl>
 
             <div className="mt-6">
@@ -367,7 +354,7 @@ export function ProfileWizard({ initial, categories }: { initial: WizardInitial;
                 </Alert>
               )}
             </div>
-            {nav(meta.status === "DRAFT" ? <Button type="button" loading={saving && !drafting} disabled={drafting} onClick={submit}>{t("Tekshiruvga yuborish")}</Button> : <span />)}
+            {nav(meta.status === "DRAFT" ? <Button type="button" loading={saving && !drafting} disabled={drafting || uploading} onClick={submit}>{t("Tekshiruvga yuborish")}</Button> : <span />)}
           </div>
         )}
       </Card>

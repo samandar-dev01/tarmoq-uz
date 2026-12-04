@@ -173,6 +173,14 @@ model PortfolioItem {
   title      String
   videoUrl   String?
   imageUrl   String?
+  /// The uploaded video or photo (storage area "portfolio"). Server only. An item without it is an old link
+  /// (videoUrl / imageUrl): the row is kept, but it is shown to nobody.
+  fileKey    String?
+  mimeType   String?
+  /// Bytes in storage, the file and its cover picture together (for the cap on the whole site).
+  fileSize   Int?
+  /// A cover picture is stored beside the file (src/lib/portfolioPure.ts, posterKeyOf).
+  hasPoster  Boolean         @default(false)
   sortOrder  Int             @default(0)
 
   @@index([profileId])

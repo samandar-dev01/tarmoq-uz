@@ -15,14 +15,6 @@ import { findCategory, findSubcategory } from "@/lib/catalog";
 import { MAX_FAQ, MAX_QUESTIONS, faqSchema, questionsSchema, readQa } from "@/lib/serviceDetails";
 import { NO_CONTACTS_RULE, hasContacts, noContacts } from "@/lib/contacts";
 
-const httpsUrl = z
-  .string()
-  .trim()
-  .max(2048, "Havola juda uzun")
-  .url("Havolani toʻgʻri kiriting")
-  .refine((u) => u.startsWith("https://"), "Havola https:// bilan boshlanishi kerak");
-const optionalUrl = z.preprocess((v) => (v === "" || v == null ? undefined : v), httpsUrl.optional());
-
 const step1 = z.object({
   headline: z.string().trim().min(10, "Kamida 10 ta belgi yozing").max(100, "100 ta belgidan oshmasin").refine(noContacts, NO_CONTACTS_RULE),
   // Optional: a creator may leave it empty (an empty string is stored).
@@ -54,16 +46,7 @@ const step3 = z.object({
     .min(1, "Kamida bitta paket qoʻshing")
     .max(6, "Koʻpi bilan 6 ta paket qoʻshishingiz mumkin"),
 });
-const step4 = z.object({
-  items: z
-    .array(
-      z
-        .object({ title: z.string().trim().min(2, "Nomini kiriting").max(80).refine(noContacts, NO_CONTACTS_RULE), videoUrl: optionalUrl, imageUrl: optionalUrl })
-        .refine((i) => i.videoUrl || i.imageUrl, { message: "Video yoki rasm havolasini qoʻshing", path: ["videoUrl"] }),
-    )
-    .max(8, "Koʻpi bilan 8 ta ish qoʻshishingiz mumkin"),
-});
-// `draft: true` saves everything typed so far in one go, with only the limits that protect the database (lengths, ranges, https links):
+// `draft: true` saves everything typed so far in one go, with only the limits that protect the database (lengths and ranges):
 // an empty or half-written field is fine here and is checked again when the profile is sent for review (see `incomplete`).
 const body = z.object({ step: z.number().int().min(1).max(5), draft: z.boolean().optional(), data: z.unknown().optional() });
 const draftData = z.object({
@@ -92,9 +75,6 @@ const draftData = z.object({
       }),
     )
     .max(6, "Koʻpi bilan 6 ta paket qoʻshishingiz mumkin"),
-  items: z
-    .array(z.object({ title: z.string().trim().max(80), videoUrl: optionalUrl, imageUrl: optionalUrl }))
-    .max(8, "Koʻpi bilan 8 ta ish qoʻshishingiz mumkin"),
 });
 
 async function uniqueSlug(name: string) {
@@ -111,7 +91,7 @@ async function summary(userId: string) {
     where: { userId },
     include: {
       services: { where: { isActive: true }, orderBy: { id: "asc" } }, // ids are time-ordered; Service has no createdAt column
-      portfolio: { orderBy: { sortOrder: "asc" } },
+      portfolio: { where: { fileKey: { not: null } }, orderBy: { sortOrder: "asc" }, select: { id: true, mimeType: true, hasPoster: true } },
     },
   });
   return {
@@ -122,13 +102,12 @@ async function summary(userId: string) {
       id: s.id, title: s.title, description: s.description, price: s.price, deliveryDays: s.deliveryDays, revisions: s.revisions,
       subcategory: s.subcategory, questions: s.questions, faq: readQa(s.faq),
     })),
-    portfolio: p.portfolio.map((i) => ({ title: i.title, videoUrl: i.videoUrl, imageUrl: i.imageUrl })),
+    portfolio: p.portfolio,
   };
 }
 
 type DraftInput = z.infer<typeof draftData>;
 const emptyService = (s: DraftInput["services"][number]) => !s.title && !s.description && !s.price && !s.questions.length && !s.faq.length;
-const emptyItem = (i: DraftInput["items"][number]) => !i.title && !i.videoUrl && !i.imageUrl;
 
 /**
  * Saves everything the creator has typed so far, whatever is missing. Only a profile still in DRAFT comes here (a profile that is
@@ -180,11 +159,6 @@ async function saveDraft(user: { id: string; name: string }, profile: ProviderPr
     }
     const prices = kept.map((s) => s.price ?? 0).filter((n) => n > 0);
     await tx.providerProfile.update({ where: { id: profileId }, data: { startingPrice: prices.length ? Math.min(...prices) : 0 } });
-
-    await tx.portfolioItem.deleteMany({ where: { profileId } });
-    await tx.portfolioItem.createMany({
-      data: input.items.filter((i) => !emptyItem(i)).map((i, idx) => ({ profileId, title: i.title, videoUrl: i.videoUrl ?? null, imageUrl: i.imageUrl ?? null, sortOrder: idx })),
-    });
     return { serviceIds };
   });
 }
@@ -197,7 +171,7 @@ async function saveDraft(user: { id: string; name: string }, profile: ProviderPr
 async function incomplete(profileId: string): Promise<string[]> {
   const p = await prisma.providerProfile.findUniqueOrThrow({
     where: { id: profileId },
-    include: { services: { where: { isActive: true } }, portfolio: true },
+    include: { services: { where: { isActive: true } }, portfolio: { where: { fileKey: { not: null } } } },
   });
   const dirty = (...texts: (string | null)[]) => texts.some((text) => !!text && hasContacts(text));
   const problems: string[] = [];
@@ -212,8 +186,6 @@ async function incomplete(profileId: string): Promise<string[]> {
     problems.push("Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).");
   }
   if (p.portfolio.length === 0) problems.push("Portfolioga kamida bitta ish qoʻshing (4-qadam).");
-  else if (dirty(...p.portfolio.map((i) => i.title))) problems.push("Telefon, karta, Telegram nomi yoki emailni oʻchiring (4-qadam).");
-  else if (!step4.safeParse({ items: p.portfolio }).success) problems.push("Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).");
   return problems;
 }
 
@@ -305,17 +277,10 @@ export const PUT = handle(async (req) => {
       });
     });
   } else if (step === 4) {
-    const input = step4.parse(data);
-    const profileId = profile!.id;
-    await prisma.$transaction([
-      prisma.portfolioItem.deleteMany({ where: { profileId } }),
-      prisma.portfolioItem.createMany({
-        data: input.items.map((i, idx) => ({
-          profileId, title: i.title, videoUrl: i.videoUrl ?? null, imageUrl: i.imageUrl ?? null, sortOrder: idx,
-        })),
-      }),
-      prisma.providerProfile.update({ where: { id: profileId }, data: { wizardStep: advance(profile!.wizardStep) } }),
-    ]);
+    // The file itself is sent to ./portfolio as soon as it is chosen; this only moves on once there is one.
+    const uploaded = await prisma.portfolioItem.count({ where: { profileId: profile!.id, fileKey: { not: null } } });
+    if (!uploaded) throw new HttpError(422, "Davom etish uchun avval faylni yuklang.");
+    await prisma.providerProfile.update({ where: { id: profile!.id }, data: { wizardStep: advance(profile!.wizardStep) } });
   } else {
     // step 5: submit for admin review
     if (profile!.status !== "DRAFT") throw new HttpError(409, "Bu profil allaqachon yuborilgan.");

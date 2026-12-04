@@ -52,6 +52,9 @@ services:
       # Profile photos (JPG, PNG, WebP up to 2 MB) have their own private bucket. Create it in Supabase Storage before this goes live.
       - key: S3_AVATARS_BUCKET
         value: avatars
+      # Creators' portfolio videos and photos (up to 25 MB each) have their own private bucket. Create it in Supabase Storage before this goes live.
+      - key: S3_PORTFOLIO_BUCKET
+        value: portfolio
       # "sandbox" = test cards, no real money. "manual" = clients send money to the card below and an admin confirms it by hand.
       - key: PAYMENT_PROVIDER
         value: manual
