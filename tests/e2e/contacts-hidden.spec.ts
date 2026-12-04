@@ -3,8 +3,8 @@ import { PrismaClient } from "@prisma/client";
 import { PASSWORD, apiAs, jasurServiceId, login, registerApi, settled } from "./helpers";
 
 /**
- * Contacts stay hidden until money is held: the other person reads "•••" in the chat, the chat list and the order, and the
- * original once the order is paid. And the admin can block a client who breaks the rule.
+ * Contacts are never shown to the other side: they read "•••" in the chat, the chat list and the order, before and after
+ * the order is paid. And the admin can block a client who breaks the rule.
  */
 const prisma = new PrismaClient();
 test.afterAll(async () => {
@@ -17,7 +17,7 @@ const brief = `Kafem uchun 45 soniyalik reel kerak. Raqamim ${PHONE}, bogʻlanin
 
 const text = async (ctx: APIRequestContext, path: string) => await (await ctx.get(path)).text();
 
-test("contacts are hidden from the other person until the order is paid", async ({ page }) => {
+test("contacts stay hidden from the other person, also after payment", async ({ page }) => {
   const client = await registerApi("CLIENT");
   const jasur = await apiAs("jasur@demo.test");
   const serviceId = await jasurServiceId(client.ctx);
@@ -63,8 +63,8 @@ test("contacts are hidden from the other person until the order is paid", async 
   await login(page, client.email, "Passw0rd!x");
   await page.goto(`/messages/${chatId}`);
   await settled(page);
-  await expect(page.getByTestId("contacts-note")).toContainText("toʻlovdan keyin koʻrinadi");
-  await expect(page.getByText("Suhbatdosh kontaktni toʻlovdan keyin koʻradi.").first()).toBeVisible();
+  await expect(page.getByTestId("contacts-note")).toContainText("suhbatdoshga koʻrsatilmaydi");
+  await expect(page.getByText("Suhbatdosh bu kontaktni koʻrmaydi.").first()).toBeVisible();
 
   await page.goto(`/checkout/${orderId}`);
   await settled(page);
@@ -72,13 +72,20 @@ test("contacts are hidden from the other person until the order is paid", async 
   await page.getByRole("button", { name: /toʻlash$/ }).click();
   await expect(page).toHaveURL(/paid=1/);
 
-  // Paid: the creator reads everything.
-  expect(await text(jasur, `/orders/${orderId}`)).toContain(PHONE);
-  expect(await text(jasur, `/api/conversations/${chatId}/messages`)).toContain(HANDLE);
-  expect(await text(jasur, `/messages/${chatId}`)).toContain(HANDLE);
+  // Paid: the creator still reads the marks, everywhere.
+  for (const path of [`/api/conversations/${chatId}/messages`, `/messages/${chatId}`, "/messages", "/api/conversations", `/orders/${orderId}`]) {
+    const body = await text(jasur, path);
+    expect(body, path).not.toContain("555 12 34");
+    expect(body, path).not.toContain("e2e_hidden_name");
+  }
+  // A request written after payment is filtered for the other side too, and not for the writer.
+  const asked = await client.ctx.post(`/api/orders/${orderId}/requests`, { data: { type: "EXTEND", extraDays: 1, reason: `Kelishamiz, raqamim ${PHONE}` } });
+  expect(asked.status()).toBe(201);
+  expect(await text(jasur, `/orders/${orderId}`)).not.toContain("555 12 34");
+  expect(await text(client.ctx, `/orders/${orderId}`)).toContain(PHONE);
   await page.goto(`/messages/${chatId}`);
   await settled(page);
-  await expect(page.getByTestId("contacts-note")).toHaveCount(0);
+  await expect(page.getByTestId("contacts-note")).toBeVisible();
 });
 
 test("the admin blocks a client, who is signed out and cannot sign in, then opens the account again", async ({ page }) => {

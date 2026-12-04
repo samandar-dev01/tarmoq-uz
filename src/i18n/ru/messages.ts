@@ -29,7 +29,7 @@ export const messages: Record<string, string> = {
   "Qaytarib olish": "Отозвать",
   "Qabul qilish": "Принять",
   "Rad etish": "Отклонить",
-  "Telefon, karta, Telegram nomi va email toʻlovdan keyin koʻrinadi. Toʻlov faqat Tarmoq orqali.":
-    "Телефон, карта, имя в Telegram и email видны после оплаты. Оплата только через Tarmoq.",
-  "Suhbatdosh kontaktni toʻlovdan keyin koʻradi.": "Собеседник увидит контакт после оплаты.",
+  "Telefon, karta, Telegram nomi va email suhbatdoshga koʻrsatilmaydi. Toʻlov faqat Tarmoq orqali.":
+    "Телефон, карта, имя в Telegram и email не показываются собеседнику. Оплата только через Tarmoq.",
+  "Suhbatdosh bu kontaktni koʻrmaydi.": "Собеседник не увидит этот контакт.",
 };

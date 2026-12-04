@@ -33,7 +33,7 @@ export function NewOrderForm({ serviceId, seen, questions = [], terms, termsRu =
         value={brief}
         onChange={(e) => setBrief(e.target.value)}
         placeholder={t("Video nima uchun, qayerda va qachon suratga olinadi? Qanday uslub yoqadi?")}
-        hint={t("Telefon raqami yoki Telegram nomi yozsangiz, ijodkor uni toʻlovdan keyin koʻradi.")}
+        hint={t("Telefon raqami yoki Telegram nomi yozsangiz, ijodkor uni koʻrmaydi.")}
         error={fe("brief")}
       />
       {questions.map((question, i) => (

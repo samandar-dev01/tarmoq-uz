@@ -23,7 +23,7 @@ A working marketplace where clients find and hire creators across Uzbekistan (fo
 | Order state machine | `src/lib/orderMachine.ts` | one place defines every legal status change |
 | Sandbox payments + escrow ledger | `src/lib/payments`, `src/app/api/payments/sandbox`, `src/app/checkout` | server decides the outcome; hold, release, refund, fee |
 | Video delivery | `src/app/api/orders/[id]/delivery`, `src/lib/storage` | local disk (dev) or S3-compatible (prod), range-request streaming |
-| Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts; phone, card, Telegram name and email are hidden until the two have a paid order (`src/lib/contacts.ts`) |
+| Messaging | `src/app/messages`, `src/app/api/conversations`, `src/components/chat` | per-order and direct chats, 5-second polling, unread counts; phone, card, Telegram name and email are never shown to the other side, before or after payment (`src/lib/contacts.ts`) |
 | Reviews | `src/app/api/orders/[id]/review`, `src/lib/reviews.ts` | one per completed order, rating recalculated |
 | Client and provider dashboards | `src/app/dashboard/*` | next-action hints, earnings, escrow |
 | Admin | `src/app/admin`, `src/app/api/admin/*` | approve or suspend providers, block clients, resolve disputes, hide reviews, stats |

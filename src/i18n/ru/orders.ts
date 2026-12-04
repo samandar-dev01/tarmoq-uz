@@ -230,8 +230,8 @@ export const orders: Record<string, string> = {
   "Qabul qilindi": "Принято",
   "Rad etildi": "Отклонено",
   "Qaytarib olindi": "Отозвано",
-  // Contacts hidden until payment
-  "Mijoz yozgan kontaktlar toʻlovdan keyin koʻrinadi.": "Контакты, написанные заказчиком, видны после оплаты.",
-  "Siz yozgan kontaktlarni ijodkor toʻlovdan keyin koʻradi.": "Написанные вами контакты креатор увидит после оплаты.",
-  "Telefon raqami yoki Telegram nomi yozsangiz, ijodkor uni toʻlovdan keyin koʻradi.": "Если напишете телефон или имя в Telegram, креатор увидит его после оплаты.",
+  // Contacts are never shown to the other side
+  "Mijoz yozgan kontaktlar sizga koʻrsatilmaydi.": "Контакты, написанные заказчиком, вам не показываются.",
+  "Siz yozgan kontaktlarni ijodkor koʻrmaydi.": "Креатор не увидит написанные вами контакты.",
+  "Telefon raqami yoki Telegram nomi yozsangiz, ijodkor uni koʻrmaydi.": "Если напишете телефон или имя в Telegram, креатор этого не увидит.",
 };

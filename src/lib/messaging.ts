@@ -2,8 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { HttpError } from "./errors";
 import { ALERT_FLAGS, hasAlertFlag } from "./chatFlags";
-import { openPartners } from "./contactAccess";
-import { hasContacts, shownMessage } from "./contacts";
+import { shownMessage } from "./contacts";
 import { notifyOrder } from "./notifications";
 import { notifyChatFlagged } from "./notify";
 import type { NoticeKind } from "./notificationsPure";
@@ -90,15 +89,13 @@ export async function listConversations(userId: string) {
     }),
   ]);
   const unreadMap = new Map(unread.map((u) => [u.conversationId, u._count._all]));
-  // Whom contacts are open with, asked only when a preview has one.
-  const open = conversations.some((c) => c.messages[0] && hasContacts(c.messages[0].body)) ? await openPartners(userId) : new Set<string>();
   return conversations
     .map((c) => ({
       id: c.id,
       other: c.userAId === userId ? c.userB : c.userA,
       orderId: c.order?.id ?? null,
       orderTitle: c.order?.service.title ?? null,
-      last: c.messages[0] ? shownMessage(c.messages[0], userId, open.has(c.userAId === userId ? c.userBId : c.userAId)) : null,
+      last: c.messages[0] ? shownMessage(c.messages[0], userId) : null,
       unread: unreadMap.get(c.id) ?? 0,
       sortKey: (c.messages[0]?.createdAt ?? c.createdAt).getTime(),
     }))

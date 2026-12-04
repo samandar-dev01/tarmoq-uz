@@ -66,17 +66,13 @@ describe("one message as each side is shown it", () => {
   const message = { id: "m1", senderId: "client", body: "Raqamim 90 123 45 67" };
 
   it("keeps the writer's words and hides them from the other person, telling both", () => {
-    expect(shownMessage(message, "client", false)).toEqual({ ...message, hidden: true });
-    expect(shownMessage(message, "creator", false)).toEqual({ ...message, body: `Raqamim ${HIDDEN}`, hidden: true });
-  });
-
-  it("shows everything once the two have a paid order", () => {
-    expect(shownMessage(message, "creator", true)).toBe(message);
+    expect(shownMessage(message, "client")).toEqual({ ...message, hidden: true });
+    expect(shownMessage(message, "creator")).toEqual({ ...message, body: `Raqamim ${HIDDEN}`, hidden: true });
   });
 
   it("leaves an ordinary message untouched", () => {
     const plain = { ...message, body: "Salom" };
-    expect(shownMessage(plain, "creator", false)).toBe(plain);
+    expect(shownMessage(plain, "creator")).toBe(plain);
   });
 });
 

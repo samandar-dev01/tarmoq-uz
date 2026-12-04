@@ -7,7 +7,7 @@ import { Field } from "@/components/ui/Field";
 import { useLocale, useT } from "@/i18n/client";
 import { formatMoment } from "@/lib/format";
 
-/** `hidden`: the message has a contact the other person is not shown yet (src/lib/contacts.ts). */
+/** `hidden`: the message has a contact the other person is not shown (src/lib/contacts.ts). */
 export type ChatMessage = { id: string; senderId: string; body: string; createdAt: string; hidden?: boolean };
 /** The other person right now: whether they are around, whether they are typing, and the last of my messages they opened. */
 export type ChatStatus = { online: boolean; lastSeenAt: string | null; typing: boolean; seenId: string | null };
@@ -16,7 +16,7 @@ const POLL_MS = 5000;
 /** "I am typing" is said at most this often. */
 const TYPING_EVERY_MS = 3000;
 
-export function ChatWindow({ conversationId, meId, initialMessages, initialStatus, contactsOpen }: { conversationId: string; meId: string; initialMessages: ChatMessage[]; initialStatus: ChatStatus; contactsOpen: boolean }) {
+export function ChatWindow({ conversationId, meId, initialMessages, initialStatus }: { conversationId: string; meId: string; initialMessages: ChatMessage[]; initialStatus: ChatStatus }) {
   const t = useT();
   const locale = useLocale();
   const router = useRouter();
@@ -120,11 +120,9 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
         <span aria-hidden="true" className={`h-2.5 w-2.5 rounded-full ${status.online ? "bg-turquoise" : "bg-ink-mute/40"}`} />
         {status.typing ? t("yozmoqda…") : status.online ? t("Onlayn") : status.lastSeenAt ? t("Oxirgi faollik: {when}", { when: formatMoment(new Date(status.lastSeenAt), locale) }) : t("Oflayn")}
       </p>
-      {!contactsOpen && (
-        <p data-testid="contacts-note" className="border-b border-line bg-saffron-tint px-4 py-2 text-sm">
-          {t("Telefon, karta, Telegram nomi va email toʻlovdan keyin koʻrinadi. Toʻlov faqat Tarmoq orqali.")}
-        </p>
-      )}
+      <p data-testid="contacts-note" className="border-b border-line bg-saffron-tint px-4 py-2 text-sm">
+        {t("Telefon, karta, Telegram nomi va email suhbatdoshga koʻrsatilmaydi. Toʻlov faqat Tarmoq orqali.")}
+      </p>
       <div className="flex-1 space-y-3 overflow-y-auto bg-paper p-4" aria-live="polite">
         {messages.length === 0 && <p className="py-10 text-center text-ink-soft">{t("Hali xabarlar yoʻq. Salom yozing!")}</p>}
         {messages.map((m, index) => {
@@ -137,7 +135,7 @@ export function ChatWindow({ conversationId, meId, initialMessages, initialStatu
                 }`}
               >
                 <span data-user-content>{m.body}</span>
-                {mine && m.hidden && <div className="mt-1 text-xs font-semibold">{t("Suhbatdosh kontaktni toʻlovdan keyin koʻradi.")}</div>}
+                {mine && m.hidden && <div className="mt-1 text-xs font-semibold">{t("Suhbatdosh bu kontaktni koʻrmaydi.")}</div>}
                 <div className={`mt-1 text-xs ${mine ? "text-on-accent" : "text-ink-mute"}`}>
                   {formatMoment(new Date(m.createdAt), locale)}
                   {mine && index === seenIndex && <span className="font-bold"> · {t("Oʻqildi")}</span>}

@@ -8,7 +8,6 @@ import { prisma } from "@/lib/db";
 import { requirePageRole } from "@/lib/auth";
 import { getLocale, getT } from "@/i18n/server";
 import { russianReading } from "@/lib/agreements";
-import { contactsOpen } from "@/lib/contactAccess";
 import { hasContacts, maskContacts } from "@/lib/contacts";
 import { formatDate, formatMoment, formatUZS } from "@/lib/format";
 import { nextAction } from "@/lib/orderUi";
@@ -73,11 +72,12 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
   // For a reader of Russian: the agreement's figures in Russian, shown above the Uzbek text that is the binding one.
   // Null when the stored text is not the template (an older text): then only the Uzbek text is shown.
   const agreementRu = agreement && locale === "ru" ? russianReading(agreement.termsText) : null;
-  // The creator does not see contacts the client wrote until the order (or another between them) is paid.
+  // Neither side is ever shown contacts the other wrote (src/lib/contacts.ts). The admin reads the originals.
   const answers = readQa(order.answers);
   const clientWrote = [order.brief, ...answers.map((a) => a.answer)];
-  const contactsHidden = !isAdmin && clientWrote.some(hasContacts) && !(await contactsOpen(order.clientId, order.providerId));
+  const contactsHidden = !isAdmin && clientWrote.some(hasContacts);
   const fromClient = (text: string) => (contactsHidden && isProvider ? maskContacts(text) : text);
+  const fromCreator = (text: string) => (isClient ? maskContacts(text) : text);
 
   return (
     <Container size="lg" className="space-y-6">
@@ -128,7 +128,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
         )}
         {contactsHidden && (
           <p data-testid="contacts-note" className="mt-4 text-sm font-semibold text-ink-soft">
-            {isProvider ? t("Mijoz yozgan kontaktlar toʻlovdan keyin koʻrinadi.") : t("Siz yozgan kontaktlarni ijodkor toʻlovdan keyin koʻradi.")}
+            {isProvider ? t("Mijoz yozgan kontaktlar sizga koʻrsatilmaydi.") : t("Siz yozgan kontaktlarni ijodkor koʻrmaydi.")}
           </p>
         )}
       </Card>
@@ -194,7 +194,7 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
                   {t(REQUEST_STATUS[r.status])}
                 </p>
                 <p className="mt-1 text-sm text-ink-soft">{r.requestedById === user.id ? t("Siz soʻradingiz") : t("{name} soʻradi", { name: other })}</p>
-                <p data-user-content className="mt-2 whitespace-pre-line">{r.reason}</p>
+                <p data-user-content className="mt-2 whitespace-pre-line">{isAdmin || r.requestedById === user.id ? r.reason : maskContacts(r.reason)}</p>
                 {r.status === "PENDING" && <RequestActions orderId={order.id} requestId={r.id} mine={r.requestedById === user.id} />}
               </li>
             ))}
@@ -260,10 +260,10 @@ export default async function OrderPage(props: { params: Promise<{ id: string }>
             {order.deliveries.map((d) => (
               <li key={d.id} className="flex items-center justify-between gap-3">
                 <span className="min-w-0">
-                  <span data-user-content className="block truncate font-semibold">{d.fileName}</span>
+                  <span data-user-content className="block truncate font-semibold">{fromCreator(d.fileName)}</span>
                   <span className="block text-sm text-ink-soft">
                     {t("{size} MB, {when}", { size: (d.fileSize / 1024 / 1024).toFixed(1), when: formatMoment(d.createdAt, locale) })}
-                    {d.note ? `. ${d.note}` : ""}
+                    {d.note ? `. ${fromCreator(d.note)}` : ""}
                   </span>
                 </span>
                 <ButtonLink href={`/api/orders/${order.id}/delivery/${d.id}?download=1`} variant="link" className="shrink-0">{t("Yuklab olish")}</ButtonLink>
