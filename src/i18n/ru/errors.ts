@@ -129,6 +129,12 @@ export const errors: Record<string, string> = {
   "Kamida bitta tilni tanlang (2-qadam).": "Выберите хотя бы один язык (шаг 2).",
   "Kamida bitta paket qoʻshing (3-qadam).": "Добавьте хотя бы один пакет (шаг 3).",
   "Portfolioga kamida bitta ish qoʻshing (4-qadam).": "Добавьте в портфолио хотя бы одну работу (шаг 4).",
+  "Sarlavhani kamida 10 ta belgi bilan yozing (1-qadam).": "Напишите заголовок не менее чем из 10 символов (шаг 1).",
+  "Har bir paketda nomi, nimalar kirishi (kamida 10 ta belgi), narxi (kamida 20 000 soʻm) va muddati boʻlsin (3-qadam).":
+    "В каждом пакете должны быть название, описание того, что входит (не менее 10 символов), цена (не менее 20 000 сум) и срок (шаг 3).",
+  "Portfolioning har bir ishida nomi va video yoki rasm havolasi boʻlsin (4-qadam).": "У каждой работы в портфолио должны быть название и ссылка на видео или изображение (шаг 4).",
+  // ---- Saving a draft (src/app/api/profile/route.ts)
+  "Qoralamani saqlash uchun avval 1-qadamda yoʻnalishni tanlang.": "Чтобы сохранить черновик, сначала выберите направление на шаге 1.",
   // ---- The test card (src/lib/payments/pure.ts), the receipt checks and the diagnostic stream
   "Karta raqamini toʻgʻri kiriting.": "Введите правильный номер карты.",
   "Amal qilish oyini toʻgʻri kiriting (01–12).": "Введите правильный месяц окончания срока действия (01–12).",
