@@ -1,6 +1,7 @@
 import { CategoryBar } from "@/components/CategoryBar";
 import { Footer } from "@/components/Footer";
 import { HideOnAuthPages } from "@/components/HideOnAuthPages";
+import { OnSideMenuPages } from "@/components/SideMenuPages";
 import { buttonClasses } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Container } from "@/components/ui/Container";
@@ -18,8 +19,8 @@ import { DrawerProvider, ShellColumn, SidebarFrame } from "./SidebarDrawer";
 import { TopBar } from "./TopBar";
 
 /**
- * The frame around every page, for everyone: a side menu on the left (a drawer on a phone), and to its right the top bar,
- * the directions row, the page and the footer. It reads who is looking once, like the header it replaced, and hands it down.
+ * The frame around every page, for everyone: the top bar, the directions row, the page and the footer. The workspace pages
+ * (src/lib/sideMenuPages.ts) also have a side menu on the left, a drawer on a phone; the public pages do not. It reads who is looking once, like the header it replaced, and hands it down.
  */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const [user, theme, locale] = await Promise.all([getCurrentUser(), getTheme(), getLocale()]);
@@ -30,12 +31,11 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <DrawerProvider>
       <div className="min-h-screen xl:flex">
-        {/* The sign-in and sign-up pages are bare: the logo, the form and the footer. No menu, no Premium card, no search. */}
-        <HideOnAuthPages>
+        <OnSideMenuPages>
           <SidebarFrame label={t("Yon menyu")}>
             <Sidebar viewer={user && { role: user.role, isOwner: isOwner(user) }} unreadMessages={unread?.messages ?? 0} t={t} locale={locale} />
           </SidebarFrame>
-        </HideOnAuthPages>
+        </OnSideMenuPages>
         <ShellColumn>
           <TopBar user={user} unread={unread} theme={theme} locale={locale} t={t} />
           {/* A visitor on a phone: sign in and sign up in plain view, not only behind the menu. It scrolls away with the page,

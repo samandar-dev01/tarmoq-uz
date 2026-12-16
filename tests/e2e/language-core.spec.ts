@@ -17,7 +17,6 @@ const headerOf = (html: string) => html.slice(html.indexOf("<header"), html.inde
 const footerOf = (html: string) => html.slice(html.indexOf("<footer"), html.indexOf("</footer>"));
 /** The side menu: the first <aside> in the page (the panel on the right of a page comes after it). */
 const sideOf = (html: string) => html.slice(html.indexOf("<aside"), html.indexOf("</aside>"));
-const sideMenu = (page: Page) => page.getByRole("navigation", { name: /^(Asosiy menyu|Главное меню)$/ });
 const langToggle = (page: Page) => page.locator("header").getByRole("button", { name: /^(Tilni almashtirish|Сменить язык): / });
 
 function watchConsole(page: Page) {
@@ -106,15 +105,15 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
       expect(htmlTag(html), path).toContain('lang="ru"');
       const header = headerOf(html);
       expect(header, path).toContain('href="/ru"'); // the logo
-      // The creator list is a row of the side menu (the first <aside>), the footer has it too.
-      expect(sideOf(html), path).toMatch(/href="\/ru\/search"(?:(?!<\/a>).)*Креаторы(?:(?!<\/a>).)*<\/a>/s);
-      expect(sideOf(html), path).not.toMatch(/href="\/search"/);
+      // A public page has no side menu; the creator list is in the footer (below).
+      expect(html, path).not.toContain('id="app-sidebar"');
       expect(header, path).toContain("Войти как заказчик");
       expect(header, path).toContain("Войти как креатор");
       expect(header, path).toMatch(new RegExp(`<button type="button" aria-label="${RU_NAME}"[^>]*>UZ</button>`));
       expect(header, path).not.toMatch(/href="\/search"/);
       const footer = footerOf(html);
       expect(footer, path).toMatch(/href="\/ru\/search"[^>]*>Креаторы</);
+      expect(footer, path).not.toMatch(/href="\/search"/);
       expect(footer, path).toContain("Стать креатором");
       expect(footer, path).toContain("Креаторы Узбекистана в одной сети");
       // Private pages keep their one address.
@@ -237,7 +236,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await settled(page);
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     expect((await context.cookies()).find((c) => c.name === "lang")?.value).toBe("ru");
-    await expect(sideMenu(page).getByRole("link", { name: "Креаторы" })).toHaveAttribute("href", "/ru/search");
+    await expect(page.locator("footer").getByRole("navigation", { name: "Нижнее меню" }).getByRole("link", { name: "Креаторы" })).toHaveAttribute("href", "/ru/search");
     // The cookie is the truth for people: the unprefixed address is Russian for them too, and the button still leads to Uzbek.
     await page.goto("/search");
     await settled(page);

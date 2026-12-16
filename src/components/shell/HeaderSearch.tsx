@@ -10,7 +10,7 @@ const BARE = ["/login", "/register"];
 /**
  * The wide search field in the top bar: a plain form that opens the search page with what was typed (`q`, the same word the
  * search page reads). Not drawn on the home page and the search page, which already have their own search field, and only drawn
- * from the `xl` width (below it the top bar has no room, and the menu has "Ijodkorlar"). The server does not draw it for a creator.
+ * from the `xl` width (below it the top bar has no room; "Ijodkorlar" is in the footer and, in the workspace, in the side menu). The server does not draw it for a creator.
  */
 export function HeaderSearch({ label, placeholder }: { label: string; placeholder: string }) {
   const path = stripLocalePrefix(usePathname());
