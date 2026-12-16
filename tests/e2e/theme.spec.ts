@@ -293,20 +293,14 @@ test.describe("on a phone (390 px wide)", () => {
   test("the toggle is visible in the bar, not inside the side-menu drawer, and works for signed-out and signed-in visitors (next to the account menu once signed in)", async ({ page, context }) => {
     await page.goto("/");
     await settled(page);
-    // On a phone the side menu is a drawer, opened with the "Menyu" button at the left of the bar.
+    // The side menu is a drawer on a phone, opened with the "Menyu" button, and only the workspace pages have it.
     const menu = page.locator("header").getByRole("button", { name: "Menyu", exact: true });
-    await expect(menu).toBeVisible();
+    await expect(menu).toHaveCount(0);
     await expect(toggle(page)).toBeVisible();
-    // It is not in the drawer: it stays in the bar, in view.
-    expect(await toggle(page).evaluate((el) => !!el.closest("aside"))).toBe(false);
 
     const t = (await toggle(page).boundingBox())!;
-    const m = (await menu.boundingBox())!;
     expect(t.width).toBeGreaterThanOrEqual(44);
     expect(t.height).toBeGreaterThanOrEqual(44);
-    expect(m.width).toBeGreaterThanOrEqual(44);
-    expect(m.x + m.width).toBeLessThanOrEqual(t.x); // the drawer button is at the left, the toggle to its right...
-    expect(Math.abs(t.y + t.height / 2 - (m.y + m.height / 2))).toBeLessThanOrEqual(2); // ...on the same line
     expect(t.x + t.width).toBeLessThanOrEqual(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390); // no sideways scroll
 
@@ -323,7 +317,13 @@ test.describe("on a phone (390 px wide)", () => {
     const account = page.getByRole("button", { name: /^Hisob menyusi/ });
     await expect(account).toBeVisible();
     await expect(menu).toBeVisible();
+    // It is not in the drawer: it stays in the bar, in view.
+    expect(await toggle(page).evaluate((el) => !!el.closest("aside"))).toBe(false);
     const scheme = (await toggle(page).boundingBox())!;
+    const m = (await menu.boundingBox())!;
+    expect(m.width).toBeGreaterThanOrEqual(44);
+    expect(m.x + m.width).toBeLessThanOrEqual(scheme.x); // the drawer button is at the left, the toggle to its right...
+    expect(Math.abs(scheme.y + scheme.height / 2 - (m.y + m.height / 2))).toBeLessThanOrEqual(2); // ...on the same line
     expect(scheme.x + scheme.width).toBeLessThanOrEqual((await account.boundingBox())!.x);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await toggle(page).tap();

@@ -10,8 +10,3 @@ const AUTH_PAGES = ["/login", "/register"];
 export function HideOnAuthPages({ children }: { children: ReactNode }) {
   return AUTH_PAGES.includes(usePathname()) ? null : <>{children}</>;
 }
-
-/** The opposite: draws its children only on the sign-in and sign-up pages (the bare top bar needs its logo at every width there). */
-export function ShowOnAuthPages({ children }: { children: ReactNode }) {
-  return AUTH_PAGES.includes(usePathname()) ? <>{children}</> : null;
-}

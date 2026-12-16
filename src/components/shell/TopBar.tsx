@@ -1,6 +1,7 @@
 import { AccountMenu } from "@/components/AccountMenu";
 import { HeaderBell, type Unread } from "@/components/UnreadLinks";
-import { HideOnAuthPages, ShowOnAuthPages } from "@/components/HideOnAuthPages";
+import { HideOnAuthPages } from "@/components/HideOnAuthPages";
+import { OffSideMenuPages, OnSideMenuPages } from "@/components/SideMenuPages";
 import { buttonClasses } from "@/components/ui/Button";
 import { LangToggle } from "@/components/ui/LangToggle";
 import { NavLink } from "@/components/ui/NavLink";
@@ -21,7 +22,7 @@ import { DrawerButton } from "./SidebarDrawer";
 type User = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
 /**
- * The bar across the top of the page: the menu button and the logo on a phone (where the side menu is a drawer), the search
+ * The bar across the top of the page: the logo (with the menu button before it where the side menu is a drawer), the search
  * field, the colour-scheme and language buttons, a visitor's two ways in (from `md` up; on a phone they sit under the bar), and
  * for a signed-in person the bell and the account menu.
  */
@@ -32,15 +33,15 @@ export function TopBar({ user, unread, theme, locale, t }: { user: User | null; 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper/80 backdrop-blur-md">
       <div className="flex items-center gap-2 px-4 py-3 sm:px-6 xl:gap-4">
-        <HideOnAuthPages>
+        <OnSideMenuPages>
           <DrawerButton label={t("Menyu")} />
           {/* The side menu carries the logo from `xl` up; below it the bar does, and the words wait for a width that has room. */}
           <Logo href={localHref(locale, "/")} label={t("Tarmoq.uz: bosh sahifa")} className="xl:hidden" wordmarkClassName="max-sm:hidden" />
-        </HideOnAuthPages>
-        {/* On the sign-in and sign-up pages there is no side menu, so the bar carries the logo at every width. */}
-        <ShowOnAuthPages>
+        </OnSideMenuPages>
+        {/* On a public page there is no side menu, so the bar carries the logo at every width. */}
+        <OffSideMenuPages>
           <Logo href={localHref(locale, "/")} label={t("Tarmoq.uz: bosh sahifa")} />
-        </ShowOnAuthPages>
+        </OffSideMenuPages>
         {/* A creator does not see other creators, so a creator has no search for them either; an admin works from the admin area. */}
         {canBrowseCreators(user) && user?.role !== "ADMIN" && <HeaderSearch label={t("Qidiruv")} placeholder={t("Ism, xizmat yoki kalit soʻz")} />}
         <div className="ml-auto flex items-center gap-2">

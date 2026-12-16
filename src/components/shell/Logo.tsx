@@ -2,7 +2,7 @@ import Link from "next/link";
 
 /**
  * The mark (three connected nodes that form a T) and the wordmark, as one link home. Drawn in the side menu, and in the top bar
- * on a phone, where the side menu is a drawer. `wordmarkClassName` lets a place hide the words and keep the mark.
+ * where there is no side menu (the public pages) or it is a drawer (a phone). `wordmarkClassName` lets a place hide the words and keep the mark.
  */
 export function Logo({ href, label, className = "", wordmarkClassName = "" }: { href: string; label: string; className?: string; wordmarkClassName?: string }) {
   return (

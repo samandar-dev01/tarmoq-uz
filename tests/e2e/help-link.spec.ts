@@ -3,8 +3,8 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { login, registerApi, settled } from "./helpers";
 
 /**
- * Help is one link to the support team's Telegram, in a new tab: in the side menu for a visitor (a drawer on a phone),
- * in the account menu and the side menu for a client or a creator, and in the footer for all of them. An admin is given none of them.
+ * Help is one link to the support team's Telegram, in a new tab: in the footer for everyone, and for a client or a
+ * creator also in the account menu and in the side menu of the workspace pages (a drawer on a phone). An admin is given none of them.
  */
 const TELEGRAM = "https://t.me/justuzbe";
 const CLIENT_PASSWORD = "Passw0rd!x"; // what registerApi() uses
@@ -29,13 +29,20 @@ async function expectTelegramLink(link: Locator) {
   expect(((await link.getAttribute("rel")) ?? "").split(/\s+/)).toEqual(expect.arrayContaining(["noopener", "noreferrer"]));
 }
 
-test("a visitor finds Help in the side menu and in the footer, both to Telegram", async ({ page }) => {
+test("a visitor finds Help in the footer, to Telegram", async ({ page }) => {
   await page.goto("/");
   await settled(page);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expectTelegramLink(page.getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link", { name: "Yordam" }));
   await expectTelegramLink(page.getByRole("contentinfo").getByRole("link", { name: "Yordam" }));
   await shot(page, "1-visitor");
+});
+
+test("a client finds Help in the side menu of the cabinet, also on a phone, where choosing it closes the drawer", async ({ page }) => {
+  await login(page, "client@demo.test");
+  await page.goto("/dashboard/client");
+  await settled(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expectTelegramLink(page.getByRole("navigation", { name: "Asosiy menyu" }).getByRole("link", { name: "Yordam" }));
 
   // On a phone the side menu is a drawer behind the "Menyu" button; pressing the link opens Telegram in a new tab and closes the drawer.
   // (Telegram's address is answered here, so the test never leaves the machine.)

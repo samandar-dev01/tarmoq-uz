@@ -494,16 +494,14 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     expect(problems).toEqual([]);
   });
 
-  test("the side menu's own link to the search is marked as the current page on /ru/search, the same in the HTML and in the browser (no hydration mismatch)", async ({ page, request }) => {
-    const html = await (await request.get("/ru/search")).text();
-    const side = html.slice(html.indexOf("<aside"), html.indexOf("</aside>")); // the first <aside> is the side menu
-    const link = tagsOf(side, "a").find((t) => attrOf(t, "href") === "/ru/search" && (attrOf(t, "class") ?? "").includes("bg-brand"));
-    expect(link, "the HTML marks it").toBeDefined();
-    expect(attrOf(link!, "aria-current")).toBe("page");
+  test("the Russian public addresses have no side menu either, the same in the HTML and in the browser (no hydration mismatch)", async ({ page, request }) => {
     const problems = watchConsole(page);
-    await page.goto("/ru/search");
-    await settled(page);
-    await expect(page.getByRole("navigation", { name: "Главное меню" }).getByRole("link", { name: "Креаторы" })).toHaveAttribute("aria-current", "page");
+    for (const path of ["/ru", "/ru/search", "/ru/providers/jasur-karimov"]) {
+      expect(await (await request.get(path)).text(), path).not.toContain('id="app-sidebar"');
+      await page.goto(path);
+      await settled(page);
+      await expect(page.locator("#app-sidebar"), path).toHaveCount(0);
+    }
     expect(problems).toEqual([]);
   });
 

@@ -23,7 +23,7 @@ const trigger = (page: Page) => header(page).getByRole("button", { name: /^Hisob
 const panel = (page: Page) => page.getByRole("menu");
 const item = (page: Page, name: string) => panel(page).getByRole("menuitem", { name, exact: true });
 const itemNames = async (page: Page) => (await panel(page).getByRole("menuitem").allInnerTexts()).map((t) => t.trim());
-// The side menu: the "Asosiy menyu" navigation. On a phone it is a drawer, opened with the "Menyu" button in the top bar.
+// The side menu: the "Asosiy menyu" navigation, on the workspace pages only. On a phone it is a drawer, opened with the "Menyu" button in the top bar.
 const sideMenu = (page: Page) => page.getByRole("navigation", { name: "Asosiy menyu" });
 const sideRows = async (page: Page) => (await sideMenu(page).locator("li").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
 const themeToggle = (page: Page) => header(page).getByRole("button", { name: /rejimga oʻtish$/ });
@@ -117,9 +117,11 @@ test.describe("the account menu in the top bar", () => {
     const s = (await themeToggle(page).boundingBox())!;
     expect(s.x + s.width).toBeLessThanOrEqual(t.x);
     expect(Math.abs(s.y + s.height / 2 - (t.y + t.height / 2))).toBeLessThanOrEqual(2);
-    // The side menu is to the left of the bar.
+    // In the workspace the side menu is to the left of the bar.
+    await page.goto(CLIENT.home);
+    await settled(page);
     const side = (await sideMenu(page).boundingBox())!;
-    expect(side.x + side.width).toBeLessThanOrEqual(s.x);
+    expect(side.x + side.width).toBeLessThanOrEqual((await header(page).boundingBox())!.x);
   });
 
   test("the panel begins with who is signed in (not an item), then the destinations, a divider and Chiqish", async ({ page }) => {
@@ -149,7 +151,9 @@ test.describe("what each role finds in the menu", () => {
     await expect(item(page, "Kabinet")).toHaveAttribute("href", CLIENT.home);
     await expect(item(page, "Xabarlar")).toHaveAttribute("href", "/messages");
     await expect(item(page, "Ijodkorlar")).toHaveAttribute("href", "/search");
-    // The side menu has its own rows: Sevimlilar is not built yet (marked, and no address), Chiqish is a button.
+    // The side menu, in the workspace, has its own rows: Sevimlilar is not built yet (marked, and no address), Chiqish is a button.
+    await page.goto(CLIENT.home);
+    await settled(page);
     expect(await sideRows(page)).toEqual(["Bosh sahifa", "Ijodkorlar", "Sevimlilar Tez orada", "Buyurtmalar", "Xabarlar", "Sozlamalar", "Yordam", "Chiqish"]);
     await expect(sideMenu(page).getByRole("link", { name: "Buyurtmalar" })).toHaveAttribute("href", CLIENT.home);
     await expect(sideMenu(page).getByRole("link", { name: "Ijodkorlar" })).toHaveAttribute("href", "/search");
@@ -169,6 +173,8 @@ test.describe("what each role finds in the menu", () => {
     await expect(page.getByRole("menuitem", { name: "Ijodkorlar" })).toHaveCount(0);
     await expect(page.locator('a[href="/search"]')).toHaveCount(0);
     // The side menu: their own home, their profile, messages, settings and help. No creator list, no Sevimlilar, no search field.
+    await page.goto(CREATOR.home);
+    await settled(page);
     expect(await sideRows(page)).toEqual(["Bosh sahifa", "Profil", "Xabarlar", "Sozlamalar", "Yordam", "Chiqish"]);
     await expect(sideMenu(page).getByRole("link", { name: "Bosh sahifa" })).toHaveAttribute("href", CREATOR.home);
     await expect(page.getByRole("search")).toHaveCount(0);
@@ -192,16 +198,15 @@ test.describe("what each role finds in the menu", () => {
     await expect(item(page, "Ijodkorlar")).not.toHaveAttribute("aria-current", /.*/);
   });
 
-  test("a visitor has no account menu: the sign-in buttons are in the bar, and the side menu is a drawer on a phone", async ({ page }) => {
+  test("a visitor has no account menu: the sign-in buttons are in the bar, and there is no side menu", async ({ page }) => {
     await page.goto("/");
     await settled(page);
     await expect(trigger(page)).toHaveCount(0);
     await expect(header(page).getByRole("link", { name: "Mijoz sifatida kirish" })).toBeVisible();
     await expect(header(page).getByRole("link", { name: "Ijodkor sifatida kirish" })).toBeVisible();
-    expect(await sideRows(page)).toEqual(["Bosh sahifa", "Ijodkorlar", "Sevimlilar Tez orada", "Yordam"]);
+    await expect(sideMenu(page)).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(header(page).getByRole("button", { name: "Menyu", exact: true })).toBeVisible();
-    await expect(sideMenu(page)).toBeHidden(); // closed: out of sight and out of the tab order
+    await expect(header(page).getByRole("button", { name: "Menyu", exact: true })).toHaveCount(0);
   });
 
   test("a visitor on a phone sees both ways in and sign-up without opening Menyu, but not on those pages themselves", async ({ page }) => {
@@ -543,7 +548,7 @@ test.describe("on a phone, in both colour schemes", () => {
       test(`${who.role} at ${width} px: the header does not scroll sideways and the panel stays on the screen, dark and light`, async ({ page }) => {
         await page.setViewportSize({ width, height });
         await login(page, who.email);
-        await page.goto("/");
+        await page.goto(who.home); // a workspace page: the bar also has the Menyu button there, so it is at its fullest
         await settled(page);
         for (const theme of ["dark", "light"] as const) {
           await setTheme(page, theme);

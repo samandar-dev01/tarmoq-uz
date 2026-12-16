@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { login, settled } from "./helpers";
 
 /**
- * The app layout around every page: the side menu (a drawer on a phone), the search field in the top bar, the panel on the
+ * The app layout around every page: the side menu of the workspace pages (a drawer on a phone; public pages have none), the search field in the top bar, the panel on the
  * right of a page, and the tabs of a creator's page. Seeded accounts only; nothing here writes data.
  */
 
@@ -18,7 +18,8 @@ const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: t
 test.describe("the side menu", () => {
   test("Sevimlilar and Premium are shown as coming soon and cannot be pressed", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
+    await login(page, CLIENT);
+    await page.goto("/dashboard/client");
     await settled(page);
     const soon = sideMenu(page).getByRole("link", { name: /^Sevimlilar/ });
     await expect(soon).toContainText("Tez orada");
@@ -80,13 +81,43 @@ test.describe("the sign-in and sign-up pages are bare", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 
-  test("every other page still has the menu", async ({ page }) => {
+});
+
+test.describe("public pages have no side menu", () => {
+  const PUBLIC = ["/", "/search", PROFILE, "/forgot", "/maxfiylik", "/forbidden", "/no-such-page"];
+
+  for (const who of ["a visitor", "a client"] as const) {
+    test(`${who}: no menu, no Premium card and no Menyu button, at any width, and the logo is in the bar`, async ({ page }) => {
+      if (who === "a client") await login(page, CLIENT);
+      for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const path of PUBLIC) {
+          await page.goto(path);
+          await settled(page);
+          const where = `${path} at ${width}`;
+          await expect(page.locator("header").getByRole("link", { name: "Tarmoq.uz: bosh sahifa" }), where).toBeVisible();
+          await expect(page.locator("#app-sidebar"), where).toHaveCount(0);
+          await expect(menuButton(page), where).toHaveCount(0);
+          await expect(page.getByRole("region", { name: "Premium obuna" }), where).toHaveCount(0);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), where).toBeLessThanOrEqual(width);
+        }
+      }
+    });
+  }
+
+  test("the workspace keeps it, and it comes and goes as a client moves between the two", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const path of ["/", "/search", "/forgot"]) {
+    await login(page, CLIENT);
+    for (const path of ["/dashboard/client", "/messages", "/notifications", "/settings"]) {
       await page.goto(path);
       await settled(page);
       await expect(sideMenu(page), path).toBeVisible();
     }
+    await sideMenu(page).getByRole("link", { name: "Ijodkorlar" }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await expect(sideMenu(page)).toHaveCount(0);
+    await page.goBack();
+    await expect(sideMenu(page)).toBeVisible();
   });
 });
 
@@ -204,7 +235,8 @@ test.describe("on a phone, the side menu is a drawer", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
   test("opens from the Menyu button, closes with Esc and hands the focus back, and closes when a page is chosen", async ({ page }) => {
-    await page.goto("/");
+    await login(page, CLIENT);
+    await page.goto("/dashboard/client");
     await settled(page);
     await expect(sideMenu(page)).toBeHidden(); // closed: out of sight and out of the tab order
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
@@ -229,12 +261,14 @@ test.describe("on a phone, the side menu is a drawer", () => {
     await page.mouse.click(380, 400);
     await expect(sideMenu(page)).toBeHidden();
 
-    // Choosing a page goes there and closes it. (A visitor's two ways in are inside the drawer too.)
+    // Choosing a page goes there and closes it. A public page has no drawer, and is left neither locked nor out of reach.
     await menuButton(page).click();
     await expect(sideMenu(page).getByRole("link", { name: "Ijodkorlar" })).toBeVisible();
     await sideMenu(page).getByRole("link", { name: "Ijodkorlar" }).click();
     await expect(page).toHaveURL(/\/search$/);
-    await expect(sideMenu(page)).toBeHidden();
+    await expect(sideMenu(page)).toHaveCount(0);
+    expect(await page.locator("main").evaluate((el) => !!el.closest("[inert]"))).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe("");
   });
 
   test("a client's drawer has the signed-in rows, and Chiqish signs out", async ({ page }) => {
