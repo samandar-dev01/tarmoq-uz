@@ -24,11 +24,12 @@ import { LEVEL_LABEL, sellerLevel } from "@/lib/levels";
 import { isOnline, usualResponseHours } from "@/lib/presence";
 import { readQa } from "@/lib/serviceDetails";
 import { Alert } from "@/components/ui/Alert";
-import { Avatar, coverArt } from "@/components/ui/Avatar";
+import { Avatar } from "@/components/ui/Avatar";
 import { buttonClasses } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Card, cardClasses, tagClasses } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
+import { CoverFallback } from "@/components/ui/CoverFallback";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Stars } from "@/components/ui/Stars";
@@ -149,13 +150,12 @@ export default async function ProviderPage(props: Props) {
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:gap-4">
           {profile.portfolio.map((item) => (
             <li key={item.id} className="relative aspect-[4/5] overflow-hidden rounded-card border border-line-strong bg-paper-deep">
+              {/* No picture: the same quiet panel as the cards in search, never generated art that reads as a broken image. */}
               {item.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.imageUrl} alt={item.title} loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover" />
               ) : (
-                <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
-                  <div className="ikat absolute -inset-4" style={{ background: coverArt(item.id) }} />
-                </div>
+                <CoverFallback />
               )}
               <div className="absolute inset-x-0 bottom-0 bg-media/65 px-3 pb-2 pt-3 text-on-accent">
                 <p className="line-clamp-2 text-sm font-bold">{item.title}</p>
@@ -405,18 +405,28 @@ export default async function ProviderPage(props: Props) {
                   </div>
                 ))}
               </dl>
-              {/* The one action: the owner edits the page, anyone else may write to the creator. */}
+              {/* The actions: the owner edits the page; anyone else orders first (the point of the site) or writes to the creator. */}
               {(isOwner || (canOrder && approved)) && (
-                <div className="mt-5 flex gap-2">
+                <div className="mt-5 flex flex-wrap gap-2">
                   {isOwner ? (
                     <ButtonLink href="/dashboard/provider/profile/wizard" variant="secondary">{t("Profilni tahrirlash")}</ButtonLink>
                   ) : (
+                    <>
+                    {/* One package: straight to its order. Several: open the packages tab to choose one. None: nothing to order. */}
+                    {profile.services.length === 1 ? (
+                      <OrderButton serviceId={profile.services[0]!.id} visitor={!viewer} />
+                    ) : profile.services.length > 1 ? (
+                      // A plain <a>, not ButtonLink: a jump within this page. ProfileTabs catches the click, opens the tab
+                      // and scrolls to it; before the page's scripts run, the browser jumps to the tabs' `#services` anchor.
+                      <a href="#services" className={buttonClasses({ variant: "primary" })}>{t("Buyurtma berish")}</a>
+                    ) : null}
                     <ButtonLink
                       href={viewer ? `/messages/new?to=${profile.userId}` : `/login?role=client&next=${encodeURIComponent(`/messages/new?to=${profile.userId}`)}`}
                       variant="secondary"
                     >
                       {t("Xabar yozish")}
                     </ButtonLink>
+                    </>
                   )}
                 </div>
               )}

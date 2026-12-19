@@ -206,17 +206,18 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
       const html = await res.text();
       const hrefs = hrefsOf(html);
       expect(hrefs.length, path).toBeGreaterThan(5);
-      const bare = hrefs.filter((h) => isPublic(pathOf(h)) && !pathOf(h).startsWith("/ru"));
+      // A link to a part of the same page ("#services") stays on this /ru page, so it is not a public link of its own.
+      const bare = hrefs.filter((h) => !h.startsWith("#") && isPublic(pathOf(h)) && !pathOf(h).startsWith("/ru"));
       expect(bare, `${path}: public links without /ru`).toEqual([]);
       // Private paths are never prefixed.
       expect(hrefs.filter((h) => /^\/ru\/(login|register|orders|dashboard|messages|checkout|admin|settings|forbidden|api)/.test(h)), path).toEqual([]);
       expect(hrefs, path).toContain("/ru"); // the logo
       expect(hrefs, path).toContain("/ru/search");
       expect(hrefs, path).toContain("/login?role=client");
-      // Every card and every pill leads to a /ru address.
+      // Every card and every pill leads to a /ru address (a package card to its package on the creator's page).
       const cards = hrefs.filter((h) => /^\/(ru\/)?providers\//.test(h));
       if (path === "/ru" || path === "/ru/search") expect(cards.length, path).toBeGreaterThanOrEqual(4);
-      for (const h of cards) expect(h, path).toMatch(/^\/ru\/providers\/[a-z0-9-]+$/);
+      for (const h of cards) expect(h, path).toMatch(/^\/ru\/providers\/[a-z0-9-]+(\?package=[a-z0-9]+#paket-[a-z0-9]+)?$/);
       for (const h of hrefs.filter((x) => x.includes("category="))) expect(h, path).toMatch(/^\/ru\/search\?/);
       // The search form itself submits to the Russian search page.
       for (const f of tagsOf(html, "form").map((t) => attrOf(t, "action")).filter(Boolean)) expect(f, path).toBe("/ru/search");
@@ -444,8 +445,10 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await expect(body.getByText("Узбекский, Русский, Английский")).toBeVisible();
     await expect(body.getByText(/^от\s[\d\s]+сум$/)).toBeVisible();
     await page.getByRole("tab", { name: "Услуги" }).click();
+    // The header's "Заказать" opens these packages (the creator has several).
+    await expect(body.getByRole("link", { name: "Заказать" }).first()).toHaveAttribute("href", "#services");
     // Ordering is for a signed-in client; a visitor is sent to sign in, and that page keeps its one address.
-    const order = body.getByRole("link", { name: "Заказать" }).first();
+    const order = body.locator("[id^='paket-']").getByRole("link", { name: "Заказать" }).first();
     expect(await order.getAttribute("href")).toMatch(/^\/(login|register)\?role=client&next=/); // sign-in or the client sign-up (a package's button), never a /ru address
   });
 
@@ -466,11 +469,11 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await expect(page).toHaveURL(/\/ru\/search\?q=Jasur\+Karimov&city=Andijon/);
     // The search lists packages: every one found here is this creator's.
     await expect(page.getByText(/^Найдено: \d+ услуг(а|и)?$/)).toBeVisible();
-    await expect(page.locator("main a[href='/ru/providers/jasur-karimov']").first()).toBeVisible();
-    await expect(page.locator("main a[href^='/ru/providers/']:not([href='/ru/providers/jasur-karimov'])")).toHaveCount(0);
+    await expect(page.locator("main a[href^='/ru/providers/jasur-karimov?package=']").first()).toBeVisible();
+    await expect(page.locator("main a[href^='/ru/providers/']:not([href^='/ru/providers/jasur-karimov?package='])")).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
 
-    // A category pill keeps the language, marks itself as current, and a card opens the creator's Russian page.
+    // A category pill keeps the language, marks itself as current, and a card opens its package on the creator's Russian page.
     await page.goto("/ru/search");
     await settled(page);
     const nav = page.getByRole("navigation", { name: "Все направления" });
@@ -480,7 +483,7 @@ test.describe("Russian on (second copy of the build, RUSSIAN_LIVE=1)", () => {
     await page.goto("/ru/search");
     await settled(page);
     await page.locator("main a[href^='/ru/providers/']").first().click();
-    await expect(page).toHaveURL(/\/ru\/providers\/[a-z0-9-]+$/);
+    await expect(page).toHaveURL(/\/ru\/providers\/[a-z0-9-]+\?package=[a-z0-9]+#paket-[a-z0-9]+$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "ru");
     await expect(page.getByRole("heading", { name: "Пакеты" })).toBeVisible();
 

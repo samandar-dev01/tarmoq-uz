@@ -14,6 +14,7 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
   const [active, setActive] = useState(initial);
   const base = useId();
   const buttons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const root = useRef<HTMLDivElement>(null);
   const idOf = (kind: "tab" | "panel", id: string) => `${base}-${kind}-${id}`;
 
   // A link with `#reviews` (say) opens that tab. Read after the first paint so the server's HTML and the browser's agree.
@@ -21,6 +22,24 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
     const wanted = window.location.hash.slice(1);
     if (tabs.some((t) => t.id === wanted)) setActive(wanted);
   }, [tabs]);
+
+  // A link on the same page to a tab (the header's "Buyurtma berish" points at `#services`) opens that tab and brings the
+  // tabs into view. Caught on the click, not on `hashchange`, so it also works when the address already ends in that `#id`.
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const link = (e.target as Element | null)?.closest?.("a[href^='#']");
+      const id = link?.getAttribute("href")?.slice(1);
+      if (!id || !tabs.some((t) => t.id === id)) return;
+      e.preventDefault();
+      choose(id);
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      root.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      buttons.current[id]?.focus({ preventScroll: true });
+    }
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  });
 
   function choose(id: string, focus = false) {
     setActive(id);
@@ -37,7 +56,12 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
   }
 
   return (
-    <div>
+    <div ref={root} className="scroll-mt-24">
+      {/* Anchors for `#portfolio`, `#services`…: a link to a tab lands on the tabs even before the page's scripts run (the
+          tab itself is then opened from the address once they do). */}
+      {tabs.map((tab) => (
+        <span key={tab.id} id={tab.id} aria-hidden="true" className="block scroll-mt-24" />
+      ))}
       <div role="tablist" aria-label={label} className="flex justify-between gap-2 overflow-x-auto border-b border-line sm:justify-start sm:gap-10">
         {tabs.map((tab, i) => {
           const on = tab.id === active;
