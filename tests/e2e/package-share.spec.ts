@@ -163,3 +163,16 @@ for (const width of [320, 390]) {
     expect(await popup.evaluate((d) => [...d.querySelectorAll("a, button")].filter((el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1).map((el) => el.textContent))).toEqual([]);
   });
 }
+
+test("the header's Order button opens the packages tab, from any tab", async ({ page }) => {
+  await page.goto(`/providers/${SLUG}#reviews`);
+  await settled(page);
+  const services = page.getByRole("tab", { name: "Xizmatlar" });
+  await expect(services).toHaveAttribute("aria-selected", "false");
+  // The packages are hidden, so the only Order link that can be seen is the header's.
+  await page.getByRole("link", { name: "Buyurtma berish" }).first().click();
+  await expect(services).toHaveAttribute("aria-selected", "true");
+  await expect(services).toBeInViewport();
+  expect(page.url()).toContain(`/providers/${SLUG}#services`);
+  await expect(page.locator(`[id="paket-${serviceId}"]`).getByRole("link", { name: "Buyurtma berish" })).toBeVisible();
+});

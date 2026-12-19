@@ -405,18 +405,27 @@ export default async function ProviderPage(props: Props) {
                   </div>
                 ))}
               </dl>
-              {/* The one action: the owner edits the page, anyone else may write to the creator. */}
+              {/* The actions: the owner edits the page; anyone else orders first (the point of the site) or writes to the creator. */}
               {(isOwner || (canOrder && approved)) && (
-                <div className="mt-5 flex gap-2">
+                <div className="mt-5 flex flex-wrap gap-2">
                   {isOwner ? (
                     <ButtonLink href="/dashboard/provider/profile/wizard" variant="secondary">{t("Profilni tahrirlash")}</ButtonLink>
                   ) : (
+                    <>
+                    {/* One package: straight to its order. Several: open the packages tab to choose one. None: nothing to order. */}
+                    {profile.services.length === 1 ? (
+                      <OrderButton serviceId={profile.services[0]!.id} visitor={!viewer} />
+                    ) : profile.services.length > 1 ? (
+                      // A plain link, so the browser fires `hashchange` and ProfileTabs opens the tab.
+                      <a href="#services" className={buttonClasses({ variant: "primary" })}>{t("Buyurtma berish")}</a>
+                    ) : null}
                     <ButtonLink
                       href={viewer ? `/messages/new?to=${profile.userId}` : `/login?role=client&next=${encodeURIComponent(`/messages/new?to=${profile.userId}`)}`}
                       variant="secondary"
                     >
                       {t("Xabar yozish")}
                     </ButtonLink>
+                    </>
                   )}
                 </div>
               )}
