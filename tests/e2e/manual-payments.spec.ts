@@ -356,3 +356,25 @@ test("a receipt and a change of terms sent at the same moment never both go thro
   }
   expect(bad).toEqual([]);
 });
+
+test("a receipt the phone will not let the page read is named as the problem, and nothing is sent", async ({ page }) => {
+  const { client, orderId } = await orderAwaitingPayment();
+  await login(page, client.email, CLIENT_PASSWORD);
+  // As Chrome on Android does with a file that changed after it was picked: reading it fails.
+  await page.addInitScript(() => {
+    Blob.prototype.arrayBuffer = () => Promise.reject(new DOMException("The file could not be read.", "NotReadableError"));
+  });
+  await page.goto(`/checkout/${orderId}`);
+  await settled(page);
+  if (ONLINE) await onlineFirst(page, orderId);
+  let sent = false;
+  page.on("request", (r) => {
+    if (r.url().includes("/api/payments/manual/submit")) sent = true;
+  });
+  await page.getByLabel("Toʻlov cheki").setInputFiles(receipt());
+  await page.getByRole("button", { name: "Men toʻladim" }).click();
+  await expect(page.getByText("Chekni oʻqib boʻlmadi. Uni qaytadan tanlang.")).toBeVisible();
+  await expect(page.getByText(/Internet aloqasida muammo/)).toHaveCount(0);
+  expect(sent).toBe(false);
+  expect(await prisma.payment.count({ where: { orderId, status: "AWAITING_CONFIRMATION" } })).toBe(0);
+});

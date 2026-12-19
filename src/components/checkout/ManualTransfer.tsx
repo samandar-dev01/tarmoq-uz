@@ -58,9 +58,20 @@ export function ManualTransfer({ orderId, amount, reference, card, holder, bank,
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     if (!file) return;
+    setFileError(undefined);
+    // The file is read here, before anything is sent. A phone may refuse to hand over a file it picked earlier (Chrome on
+    // Android, when the file changed after it was chosen or lives in a cloud album): that used to fail the upload as if the
+    // internet were down. Now it is said plainly, and the bytes sent are the ones read, so a later change cannot break it.
+    let bytes: ArrayBuffer;
+    try {
+      bytes = await file.arrayBuffer();
+    } catch {
+      setFileError(t("Chekni oʻqib boʻlmadi. Uni qaytadan tanlang."));
+      return;
+    }
     const form = new FormData();
     form.set("orderId", orderId);
-    form.set("receipt", file);
+    form.set("receipt", new File([bytes], file.name, { type: file.type }));
     await run("/api/payments/manual/submit", { form });
   }
 

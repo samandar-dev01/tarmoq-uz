@@ -186,6 +186,7 @@ export const orders: Record<string, string> = {
     "Данные карты проверяются на сервере и не сохраняются: сохраняются только тип карты и последние 4 цифры.",
   // ---- Paying by card transfer (ManualTransfer)
   "Fayl juda katta (eng koʻpi {max} MB).": "Файл слишком большой (не более {max} МБ).",
+  "Chekni oʻqib boʻlmadi. Uni qaytadan tanlang.": "Не удалось прочитать чек. Выберите его заново.",
   "Pulni quyidagi kartaga oʻtkazing, bank ilovasidagi chekni yuklang va":
     "Переведите деньги на карту ниже, загрузите чек из банковского приложения и нажмите кнопку",
   "Men toʻladim": "Я оплатил(а)",
