@@ -57,6 +57,11 @@ export function ProfileTabs({ tabs, initial, label }: { tabs: ProfileTab[]; init
 
   return (
     <div ref={root} className="scroll-mt-24">
+      {/* Anchors for `#portfolio`, `#services`…: a link to a tab lands on the tabs even before the page's scripts run (the
+          tab itself is then opened from the address once they do). */}
+      {tabs.map((tab) => (
+        <span key={tab.id} id={tab.id} aria-hidden="true" className="block scroll-mt-24" />
+      ))}
       <div role="tablist" aria-label={label} className="flex justify-between gap-2 overflow-x-auto border-b border-line sm:justify-start sm:gap-10">
         {tabs.map((tab, i) => {
           const on = tab.id === active;

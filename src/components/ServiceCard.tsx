@@ -31,10 +31,17 @@ export async function ServiceCard({ s, saved }: { s: ServiceCardData; saved: boo
   const canOrder = !viewer || viewer.role === "CLIENT";
   return (
     // The heart and the order button are buttons of their own beside the link, never inside it. The card look sits on the
-    // wrapper, so the whole card (button included) lifts together on hover.
-    <div className="relative flex w-full">
-      <div className={cardClasses({ interactive: true, padding: "none", className: "group flex w-full flex-col overflow-hidden" })}>
-        <Link href={packageHref(locale, p.slug, s.id)} className="flex flex-1 flex-col focus-visible:outline-offset-[-3px]">
+    // wrapper, so the whole card (button included) lifts together on hover. The link's focus ring is drawn on the wrapper
+    // too: on the link itself the picture inside it would cover the ring.
+    <div className="flex w-full">
+      <div
+        className={cardClasses({
+          interactive: true,
+          padding: "none",
+          className: "group relative flex w-full flex-col overflow-hidden has-[[data-card-link]:focus-visible]:outline has-[[data-card-link]:focus-visible]:outline-2 has-[[data-card-link]:focus-visible]:outline-offset-[3px] has-[[data-card-link]:focus-visible]:outline-[rgb(var(--c-focus))]",
+        })}
+      >
+        <Link href={packageHref(locale, p.slug, s.id)} data-card-link className="flex flex-1 flex-col focus-visible:outline-none">
           <span className="relative block aspect-video overflow-hidden border-b border-line">
             <CoverFallback />
             {thumb.image && <CardPicture src={thumb.image} />}
@@ -74,15 +81,16 @@ export async function ServiceCard({ s, saved }: { s: ServiceCardData; saved: boo
             </span>
           </span>
         </Link>
+        {/* In the tab order after the card's link and before its order button, as it is drawn: on the picture, above the button. */}
+        <span className="absolute right-2 top-2">
+          <SaveButton id={s.id} title={s.title} saved={saved} />
+        </span>
         {canOrder && (
           <div className="px-4 pb-4">
             <OrderButton serviceId={s.id} visitor={!viewer} variant="secondary" className="w-full" aria-label={`${t("Buyurtma berish")}: ${s.title}`} />
           </div>
         )}
       </div>
-      <span className="absolute right-2 top-2">
-        <SaveButton id={s.id} title={s.title} saved={saved} />
-      </span>
     </div>
   );
 }

@@ -45,3 +45,20 @@ test("an admin sees the cards without order buttons", async ({ page }) => {
   await expect(firstCard(page)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Buyurtma berish: / })).toHaveCount(0);
 });
+
+test("from the keyboard: the card's link rings the whole card, then the heart, then the order button", async ({ page }) => {
+  await page.goto("/search");
+  await settled(page);
+  const link = firstCard(page);
+  await link.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab"); // a keyboard focus, so :focus-visible holds
+  await expect(link).toBeFocused();
+  // The ring is on the card around the link (on the link itself the picture would cover it).
+  const card = link.locator("xpath=..");
+  expect(await card.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe("solid");
+  await page.keyboard.press("Tab");
+  await expect(card.getByRole("button", { name: /saqla/i })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(card.getByRole("link", { name: /^Buyurtma berish: / })).toBeFocused();
+});

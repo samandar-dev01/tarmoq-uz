@@ -416,7 +416,8 @@ export default async function ProviderPage(props: Props) {
                     {profile.services.length === 1 ? (
                       <OrderButton serviceId={profile.services[0]!.id} visitor={!viewer} />
                     ) : profile.services.length > 1 ? (
-                      // A plain link, so the browser fires `hashchange` and ProfileTabs opens the tab.
+                      // A plain <a>, not ButtonLink: a jump within this page. ProfileTabs catches the click, opens the tab
+                      // and scrolls to it; before the page's scripts run, the browser jumps to the tabs' `#services` anchor.
                       <a href="#services" className={buttonClasses({ variant: "primary" })}>{t("Buyurtma berish")}</a>
                     ) : null}
                     <ButtonLink
