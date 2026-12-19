@@ -8,11 +8,11 @@ import { categoryName, labelFor } from "@/lib/constants";
 import { formatPriceFrom } from "@/lib/publicFormat";
 import type { ProviderCardData } from "@/lib/providers";
 import { providerHref } from "@/lib/searchLinks";
-import { Avatar, coverArt } from "@/components/ui/Avatar";
+import { Avatar } from "@/components/ui/Avatar";
 import { cardClasses, tagClasses } from "@/components/ui/Card";
 import { CardPicture } from "@/components/ui/CardPicture";
 import { CoverFallback } from "@/components/ui/CoverFallback";
-import { previewsOf } from "@/lib/thumbnail";
+import { previewsOf, thumbnailOf } from "@/lib/thumbnail";
 import { Stars } from "@/components/ui/Stars";
 import { PROFILE_STATUS_LABEL } from "@/lib/orderUi";
 
@@ -58,13 +58,16 @@ export async function ProviderCard({ p, variant = "card" }: { p: ProviderCardDat
   const category = categoryName(locale, p.category);
   const level = sellerLevel(p);
   if (variant === "poster") {
+    const poster = thumbnailOf(p.portfolio).image;
     return (
       <Link
         href={href}
         tabIndex={-1}
         className="group relative block aspect-[9/14] overflow-hidden rounded-hero border border-line-strong bg-surface shadow-lift transition-[transform,box-shadow] duration-200 ease-snap hover:-translate-y-1 hover:shadow-lift-lg"
       >
-        <span className="ikat absolute -inset-5" style={{ background: coverArt(p.slug) }} />
+        {/* The creator's own first picture, over the quiet panel (the play button is the mark, so the panel has no camera). */}
+        <CoverFallback icon={false} />
+        {poster && <CardPicture src={poster} />}
         {/* Cinema grade: the art fades into the ground at the bottom, so the name plate always reads. */}
         <span className="absolute inset-0 bg-gradient-to-t from-paper/80 via-transparent to-paper/10" />
         <span className="absolute left-1/2 top-[42%] grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-line-strong bg-paper/50 backdrop-blur-md transition-transform duration-200 ease-snap group-hover:scale-110">
